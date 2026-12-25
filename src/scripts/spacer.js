@@ -1,6 +1,7 @@
 // Spacer po galerii: przewijanie strony prowadzi kamerę przez sale z wypalonym światłem.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
 const $ = (s) => document.querySelector(s);
@@ -14,20 +15,23 @@ const SCIANA = 4.5, KONIEC = 41, OKO = 1.6;
 const SALA1 = [[-1, 1.4], [1, 3.3], [-1, 5.2], [1, 7.1], [-1, 9]], SALA2 = [[1, 13.6], [-1, 15.75], [1, 17.9]];
 // [x, głębokość, wysokość postumentu, obrót]
 const RZEZBY = [[-1.9, 23, 0.9, 0.35], [1.9, 25, 0.9, -0.35], [-1.9, 27.2, 0.55, 0.35], [1.9, 29.4, 0.9, -0.35]];
-const OBIEKTY = [[-3.5, 35, 0.85, 0.5], [-3.5, 36.6, 0.85, 0.5], [-3.5, 38.2, 0.85, 1], [2.7, 35.2, 0.18, -0.9], [3.4, 37.4, 1.05, -1.1], [4.44, 39.2, 0.75, -Math.PI / 2]];
+const OBIEKTY = [[-3.5, 35, 0.85, 0.5], [-3.5, 36.6, 0.85, 0], [-3.5, 38.2, 0.85, 1], [2.7, 35.2, 0.18, -0.9], [3.4, 37.4, 1.05, -1.1], [4.44, 39.2, 0.75, -Math.PI / 2]];
 
-const JASNIEJ = { s1: 3.2, s3: 1.9, o3: 1.4, o5: 1.5 };
+// Rozjaśnienie ciemnych materiałów pod światło sal
+const ODCIEN = { s1: [4.6, 3.1, 1.7], s3: [2.6, 2.2, 1.8], o3: [2, 1.8, 1.5], o5: [1.7, 1.45, 1.1], s4: [1.25, 1.25, 1.25] };
 
 async function start() {
   const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  let ostrosc = Math.min(devicePixelRatio, 1.75); r.setPixelRatio(ostrosc);
+  let ostrosc = Math.min(devicePixelRatio, 2); r.setPixelRatio(ostrosc);
   const scena = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(45, 1, 0.05, 60);
-  const tex = new THREE.TextureLoader(), glb = new GLTFLoader();
+  const tex = new THREE.TextureLoader(), glb = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  // Telefon dostaje tekstury w połowie rozdzielczości
+  const m = Math.min(screen.width, screen.height) < 700 || r.capabilities.maxTextureSize < 4096 ? '-m' : '';
   const kolor = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   let brudne = true, gora = 0;
 
-  const [dane, swiatlo, sciana, faktura] = await Promise.all([fetch(baza + '3d/hall.json').then((o) => o.json()), tex.loadAsync(baza + '3d/hall.webp').then(kolor), tex.loadAsync(baza + '3d/wejscie.webp').then(kolor), tex.loadAsync(baza + '3d/faktura.webp')]);
-  faktura.wrapS = faktura.wrapT = THREE.MirroredRepeatWrapping; faktura.anisotropy = 4;
+  const [dane, swiatlo, sciana, tynk, lastryko] = await Promise.all([fetch(baza + '3d/hall.json').then((o) => o.json()), tex.loadAsync(baza + `3d/hall${m}.webp`).then(kolor), tex.loadAsync(baza + `3d/wejscie${m}.webp`).then(kolor), tex.loadAsync(baza + '3d/tynk.webp'), tex.loadAsync(baza + '3d/lastryko.webp').then(kolor)]);
+  for (const t of [tynk, lastryko]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
 
   // Sale i świetliki
   const geo = new THREE.BufferGeometry(), n = dane.p.length / 12;
@@ -35,42 +39,54 @@ async function start() {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(dane.u, 2));
   geo.setIndex(Array.from({ length: n }, (_, i) => [0, 1, 2, 0, 2, 3].map((k) => i * 4 + k)).flat());
   const sale = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: swiatlo, side: THREE.DoubleSide, dithering: true }));
-  // Ślady pędzla na ścianach, liczone z położenia w metrach
+  // Drobna faktura tynku, liczona z położenia w metrach
   sale.material.onBeforeCompile = (s) => {
-    s.uniforms.faktura = { value: faktura };
+    s.uniforms.tynk = { value: tynk };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vM; uniform sampler2D faktura;').replace('#include <map_fragment>', '#include <map_fragment>\nif (vM.y < 4.59) diffuseColor.rgb *= texture2D(faktura, vec2(vM.x + vM.z, vM.y) / 2.6).r / .78;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vM; uniform sampler2D tynk;').replace('#include <map_fragment>', '#include <map_fragment>\nif (vM.y < 4.59) diffuseColor.rgb *= texture2D(tynk, vec2(vM.x + vM.z, vM.y) / 1.7).r / .8;');
   };
   scena.add(sale);
   for (const [a, b] of [[-1.6, 9.6], [21.9, 30.6], [33.9, 39.6]]) {
-    const niebo = new THREE.Mesh(new THREE.PlaneGeometry(3, b - a), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3.1, 3.25) }));
+    const niebo = new THREE.Mesh(new THREE.PlaneGeometry(3, b - a), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5.3, 5.8) }));
     niebo.rotation.x = Math.PI / 2; niebo.position.set(0, 5.04, -(a + b) / 2); scena.add(niebo);
   }
 
-  // Odbicia w brązie, stali i szkle pochodzą z samej galerii
-  const swiat = new THREE.Scene(), kopia = new THREE.Group();
-  kopia.add(...scena.children.map((o) => o.clone())); kopia.position.set(0, -1.4, 26); swiat.add(kopia);
-  scena.environment = new THREE.PMREMGenerator(r).fromScene(swiat, 0.01, 0.05, 40).texture;
+  // Szyny i reflektory: [x, głębokość, x celu, wysokość celu]
+  const REFLEKTORY = [...SALA1.map(([s, g]) => [s * 2, g, s * SCIANA, 1.6]), ...SALA2.map(([s, g]) => [s * 1.9, g, s * SCIANA, 1.6]), ...RZEZBY.map(([x, g, y]) => [x * 0.4, g - 1.6, x, y + 0.4]), [-1.2, 35.6, -3.6, 1], [-1.2, 37.6, -3.6, 1], [1.7, 36, 3, 0.6]];
+  const osprzet = new THREE.Group(), lampa = new THREE.MeshBasicMaterial({ color: 0x1b1a19 }), zarowka = new THREE.MeshBasicMaterial({ color: new THREE.Color(26, 23, 18) }), szyna = new THREE.BoxGeometry(0.035, 0.03, 1);
+  for (const [x, a, b] of [[-2, -1, 10.4], [2, -1, 10.4], [-1.9, 12, 19.5], [1.9, 12, 19.5], [-1.75, 21, 31.5], [1.75, 21, 31.5], [-1.75, 33, 40.5], [1.75, 33, 40.5]]) { const o = new THREE.Mesh(szyna, lampa); o.scale.z = b - a; o.position.set(x, 4.57, -(a + b) / 2); osprzet.add(o); }
+  for (const [x, g, cx, cy] of REFLEKTORY) {
+    const o = new THREE.Group(), tuba = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.17, 24), lampa), oko = new THREE.Mesh(new THREE.CircleGeometry(0.036, 24), zarowka);
+    tuba.rotation.x = Math.PI / 2; oko.position.z = 0.087; o.add(tuba, oko); o.position.set(Math.sign(x) * Math.max(1.75, Math.abs(x)), 4.44, -g); o.lookAt(cx, cy, -g); osprzet.add(o);
+  }
+  scena.add(osprzet);
 
-  // Podłoga: wypalone światło i rozmyte odbicie sal
+  // Każda bryła odbija salę widzianą z miejsca, w którym stoi
+  const swiat = new THREE.Scene(), kopia = new THREE.Group(), pmrem = new THREE.PMREMGenerator(r);
+  const otoczenie = (x, y, g) => { kopia.position.set(-x, -y, g); return pmrem.fromScene(swiat, 0, 0.05, 40).texture; };
+  kopia.add(...scena.children.map((o) => o.clone()));
+  const posadzka = new THREE.Mesh(new THREE.PlaneGeometry(9, 44), new THREE.MeshBasicMaterial({ color: 0x9a948a })); posadzka.rotation.x = -Math.PI / 2; posadzka.position.z = -19; kopia.add(posadzka); swiat.add(kopia);
+
+  // Podłoga: wypalone światło i lastryko i odbicie sal, rozmyte przez poziomy mipmapy
   const f = dane.podloga, v2 = (i) => ({ value: new THREE.Vector2(f[i], f[i + 1]) });
-  const podloga = new Reflector(new THREE.PlaneGeometry(9, 53), { textureWidth: 512, textureHeight: 512, multisample: 0, clipBias: 0.002, shader: {
+  const podloga = new Reflector(new THREE.PlaneGeometry(9, 53), { textureWidth: m ? 512 : 1024, textureHeight: m ? 512 : 1024, multisample: 0, clipBias: 0.002, shader: {
     name: 'Podloga',
-    uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, mapa: { value: null }, a: v2(0), b: v2(2), d: v2(6) },
+    uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, mapa: { value: null }, wzor: { value: null }, a: v2(0), b: v2(2), d: v2(6) },
     vertexShader: `uniform mat4 textureMatrix; varying vec4 vR; varying vec2 vU; varying vec3 vP;
       void main(){ vU=uv; vR=textureMatrix*vec4(position,1.); vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform sampler2D tDiffuse, mapa; uniform vec2 a,b,d; varying vec4 vR; varying vec2 vU; varying vec3 vP;
-      float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+    fragmentShader: `uniform sampler2D tDiffuse, mapa, wzor; uniform vec2 a,b,d; varying vec4 vR; varying vec2 vU; varying vec3 vP;
       void main(){
         vec3 baza=texture2D(mapa,a+(b-a)*vU.x+(d-a)*clamp((vU.y*53.-9.)/44.,.002,.998)).rgb; // przed wejściem brzegowy kolor
-        vec2 u=vR.xy/vR.w; float k=6.2831*h(gl_FragCoord.xy); vec3 o=vec3(0.);
-        for(int i=0;i<6;i++){ float f=float(i); float q=.0016+.011*sqrt((f+.5)/6.); o+=texture2D(tDiffuse,u+q*vec2(cos(k+f*2.4)*.7,sin(k+f*2.4)*1.6)).rgb; }
-        o=min(o/6.,vec3(1.2));
-        float kat=1.-abs(normalize(cameraPosition-vP).y); float fr=.10+.50*pow(kat,4.);
-        gl_FragColor=vec4(mix(baza,o,fr),1.);
+        baza*=texture2D(wzor,vP.xz/2.2).rgb/vec3(.57,.517,.464);
+        vec2 u=vR.xy/vR.w; vec3 o=vec3(0.);
+        for(int i=0;i<5;i++){ float f=float(i)-2.; o+=textureLod(tDiffuse,u+vec2(0.,f*.0032),1.6+abs(f)*.5).rgb*(1.-abs(f)*.22); }
+        o/=3.68;
+        float kat=1.-abs(normalize(cameraPosition-vP).y); float fr=.05+.62*pow(kat,4.5);
+        gl_FragColor=vec4(baza*(1.-fr)+min(o,vec3(1.6))*fr,1.);
         #include <colorspace_fragment>
       }` } });
-  podloga.material.uniforms.mapa.value = swiatlo; // poza szablonem, bo Reflector klonuje uniformy razem z teksturą
+  podloga.material.uniforms.mapa.value = swiatlo; podloga.material.uniforms.wzor.value = lastryko; // poza szablonem, bo Reflector klonuje uniformy razem z teksturą
+  Object.assign(podloga.getRenderTarget().texture, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   podloga.rotation.x = -Math.PI / 2; podloga.position.set(0, 0, -14.5); scena.add(podloga);
 
   // Wejście: malowana ściana z wizytówki, zielone pole to drzwi. Wymiary w metrach, ściana na z = 3.
@@ -84,47 +100,67 @@ async function start() {
   const zawias = new THREE.Group(), skrzydlo = new THREE.Mesh(maluj(new THREE.ExtrudeGeometry(new THREE.Shape(obrys), { depth: 0.07, bevelEnabled: false })), [farba, kant]);
   zawias.position.set(PRAWA, 0, PRZOD - 0.07); skrzydlo.position.x = -PRAWA; zawias.add(skrzydlo); scena.add(zawias);
 
+  const klucz = new THREE.DirectionalLight(0xfff0dc, 2.2); klucz.position.set(-0.35, 1, 0.75); scena.add(klucz); // tylko dla brył, sale mają światło wypalone
+
   const cele = [], przystanki = [];
   const zaladuj = (m, b, gotowe) => tex.load(b.dataset.src, (t) => { m.map = kolor(t); m.color.setScalar(1); m.needsUpdate = true; gotowe(t.image.width / t.image.height); brudne = true; });
 
-  // Płótno na blejtramie z miękkim cieniem
-  const plamka = document.createElement('canvas'); plamka.width = plamka.height = 128;
-  const g2 = plamka.getContext('2d');
-  // Cień z nakładanych prostokątów, bo filter: blur na canvasie nie działa w Safari
-  for (let i = 0; i < 24; i++) { g2.fillStyle = 'rgba(0,0,0,.085)'; g2.beginPath(); g2.roundRect(4 + i, 4 + i, 120 - 2 * i, 120 - 2 * i, 14 - i * 0.4); g2.fill(); }
-  const cien = new THREE.CanvasTexture(plamka);
-  const powies = (b, x, g, obrot, maxS, maxW, jasnosc = 1) => {
-    const gr = new THREE.Group(), front = new THREE.MeshBasicMaterial({ color: 0xdddddd }), bok = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xd9d4ca).multiplyScalar(jasnosc) });
-    const plotno = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.05), [bok, bok, bok, bok, front, bok]); plotno.position.z = 0.035;
-    const c = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: cien, transparent: true, opacity: 0.3, depthWrite: false })); c.position.set(0, -0.06, 0.006);
-    gr.add(c, plotno); gr.position.set(x, 1.62, -g); gr.rotation.y = obrot; scena.add(gr); plotno.userData.b = b; cele.push(plotno);
-    zaladuj(front, b, (p) => { const w = Math.min(maxW, maxS / p), s = w * p; plotno.scale.set(s, w, 1); c.scale.set(s + 0.46, w + 0.46, 1); });
+  // Płótno w ramie pływającej, cień liczony dokładnie z rozmiaru, obok podpis jak w muzeum
+  const listwa = (kolory) => ['b', 'b', 'g', 'd', 'p', 'b'].map((k) => new THREE.MeshBasicMaterial({ color: kolory[k] }));
+  const DAB = listwa({ p: 0xb08a5c, g: 0xd2ad7c, b: 0x8c6a43, d: 0x5b4229 }), CZERN = listwa({ p: 0x23211f, g: 0x3b3835, b: 0x191716, d: 0x0c0b0a }), szczelina = new THREE.MeshBasicMaterial({ color: 0x0d0c0b }), klocek = new THREE.BoxGeometry(1, 1, 1);
+  const cienMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { p: { value: new THREE.Vector2(1, 1) }, moc: { value: 1 } },
+    vertexShader: 'varying vec2 v; uniform vec2 p; void main(){ v=position.xy*(p+1.); gl_Position=projectionMatrix*modelViewMatrix*vec4(v,0.,1.); }',
+    fragmentShader: `varying vec2 v; uniform vec2 p; uniform float moc;
+      float e(float x){ return x/sqrt(1.+x*x*.9); }
+      float c(vec2 q,float s){ vec2 a=(q+p*.5)/s,b=(q-p*.5)/s; return .25*clamp(e(a.x)-e(b.x),0.,2.)*clamp(e(a.y)-e(b.y),0.,2.); }
+      void main(){ float k=.34*c(v+vec2(0.,.075),.075)+.42*c(v+vec2(0.,.018),.022); gl_FragColor=vec4(.05,.035,.03,k*moc*smoothstep(.5,.32,max(abs(v.x)-p.x*.5,abs(v.y)-p.y*.5))); }` });
+  const plakietka = (b) => {
+    const k = document.createElement('canvas'); k.width = 512; k.height = 300; const g = k.getContext('2d'); g.fillStyle = '#f6f3ec'; g.fillRect(0, 0, 512, 300); g.fillStyle = '#141414';
+    const [tytul, autor = ''] = b.dataset.podpis.split(', '); g.font = '700 44px "Archivo Variable","Onest Variable",Arial'; g.fillText(autor || tytul, 40, 92, 430); if (autor) { g.font = '400 36px "Archivo Variable","Onest Variable",Arial'; g.fillText(tytul, 40, 148, 430); }
+    const t = kolor(new THREE.CanvasTexture(k)), bok = new THREE.MeshBasicMaterial({ color: 0xb9b2a5 }); return new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.117, 0.006), [bok, bok, bok, bok, new THREE.MeshBasicMaterial({ map: t }), bok]);
+  };
+  const powies = (b, x, g, obrot, maxS, maxW, ciemno = false) => {
+    const gr = new THREE.Group(), front = new THREE.MeshBasicMaterial({ color: 0xdddddd }), plotno = new THREE.Mesh(klocek, front), tlo = new THREE.Mesh(klocek, szczelina), cien = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), cienMat());
+    // Światło reflektora pada z góry, więc dół płótna jest odrobinę ciemniejszy
+    front.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\ndiffuseColor.rgb *= mix(.80, 1.03, smoothstep(-.1, .95, vMapUv.y)) * (1. - .10 * pow(abs(vMapUv.x - .5) * 2., 3.));\n#endif'); };
+    const ramy = Array.from({ length: 4 }, () => new THREE.Mesh(klocek, ciemno ? CZERN : DAB)), podpisObrazu = plakietka(b);
+    cien.position.z = 0.004; cien.frustumCulled = false; cien.material.uniforms.moc.value = ciemno ? 1.5 : 1;
+    gr.add(cien, tlo, plotno, ...ramy, podpisObrazu); gr.position.set(x, 1.62, -g); gr.rotation.y = obrot; scena.add(gr); plotno.userData.b = b; cele.push(plotno);
+    zaladuj(front, b, (p) => {
+      const w = Math.min(maxW, maxS / p), s = w * p, R = 0.022, L = 0.012, z = 0.03;
+      plotno.scale.set(s, w, 0.045); plotno.position.z = z; tlo.scale.set(s + 2 * L, w + 2 * L, 0.02); tlo.position.z = 0.014;
+      const o = L + R / 2; [[0, w / 2 + o, s + 2 * (L + R), R], [0, -w / 2 - o, s + 2 * (L + R), R], [-s / 2 - o, 0, R, w + 2 * L], [s / 2 + o, 0, R, w + 2 * L]].forEach(([px, py, sx, sy], i) => { ramy[i].position.set(px, py, 0.031); ramy[i].scale.set(sx, sy, 0.062); });
+      cien.material.uniforms.p.value.set(s + 2 * (L + R), w + 2 * (L + R)); podpisObrazu.position.set(s / 2 + 0.3, -w / 2 + 0.1, 0.004);
+    });
   };
   z('obrazy').slice(1, 6).forEach((b, i) => { const [s, g] = SALA1[i]; powies(b, s * SCIANA, g, -s * Math.PI / 2, 2.1, 1.75); przystanki.push([s, g, b]); });
-  z('kolekcja').slice(0, 3).forEach((b, i) => { const [s, g] = SALA2[i]; powies(b, s * SCIANA, g, -s * Math.PI / 2, 2.05, 1.7, 0.25); przystanki.push([s, g, b]); });
+  z('kolekcja').slice(0, 3).forEach((b, i) => { const [s, g] = SALA2[i]; powies(b, s * SCIANA, g, -s * Math.PI / 2, 2.05, 1.7, true); przystanki.push([s, g, b]); });
   if (z('obrazy')[0]) powies(z('obrazy')[0], 0, KONIEC, 0, 3.5, 2.6);
 
   // Bryły na postumentach; praca bez modelu staje tam jako zdjęcie
   const postaw = (b, [x, g, y, obrot]) => {
     const dodaj = (o) => { o.position.set(x, y, -g); o.rotation.y = obrot; scena.add(o); o.traverse((m) => { if (m.isMesh) { m.userData.b = b; cele.push(m); } }); brudne = true; };
-    const model = b.dataset.model;
+    const model = b.dataset.model, env = otoczenie(x, y + 0.4, g);
     if (!model) { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), m); zaladuj(m, b, (p) => o.scale.set(0.9 * p, 0.9, 1)); return dodaj(o); }
     if (model === 'o6') return tex.load(baza + '3d/tkanina.webp', (t) => {
       const plat = new THREE.PlaneGeometry(1.1, 1.65, 60, 1), p = plat.attributes.position;
       for (let i = 0; i < p.count; i++) p.setZ(i, 0.05 + 0.02 * Math.sin(p.getX(i) * 16) * (p.getY(i) < 0 ? 1 : 0.35));
       plat.translate(0, 0.83, 0); plat.computeVertexNormals();
-      const gr = new THREE.Group(), drazek = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.24, 12), new THREE.MeshStandardMaterial({ color: 0x5b3a22, roughness: 0.6 }));
+      const gr = new THREE.Group(), drazek = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.24, 12), new THREE.MeshStandardMaterial({ color: 0x5b3a22, roughness: 0.6, envMap: env }));
       drazek.rotation.z = Math.PI / 2; drazek.position.set(0, 1.66, 0.05);
-      gr.add(new THREE.Mesh(plat, new THREE.MeshStandardMaterial({ map: kolor(t), roughness: 1, side: THREE.DoubleSide })), drazek); dodaj(gr);
+      gr.add(new THREE.Mesh(plat, new THREE.MeshStandardMaterial({ map: kolor(t), roughness: 1, side: THREE.DoubleSide, envMap: env, envMapIntensity: 1.3 })), drazek); dodaj(gr);
     });
     glb.load(`${baza}3d/${model}.glb`, ({ scene: o }) => {
       let szkla = 0;
-      o.traverse((k) => {
-        if (!k.isMesh) return;
-        k.material.envMapIntensity = k.material.metalness > 0.5 ? 2.1 : 1.35;
-        if (JASNIEJ[model]) k.material.color.setScalar(JASNIEJ[model]);
+      const k = model !== 'o2' && kolor(tex.load(`${baza}3d/${model}-k.webp`, () => (brudne = true))), nm = k && tex.load(`${baza}3d/${model}-n.webp`, () => (brudne = true));
+      if (k) k.flipY = nm.flipY = false;
+      o.traverse((q) => {
+        if (!q.isMesh) return;
+        const t = q.material;
         // Prawdziwa refrakcja wymaga dodatkowego przebiegu całej sceny, więc szkło jest półprzezroczyste
-        if (k.material.transmission) k.material = new THREE.MeshPhysicalMaterial({ ...(szkla++ ? { color: 0x2f5fe0, emissive: 0x0a1c66 } : { color: 0xff6a10, emissive: 0x8a2c00 }), roughness: 0.03, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, clearcoat: 1 });
+        if (!k) q.material = new THREE.MeshPhysicalMaterial({ ...(szkla++ ? { color: 0x2f5fe0, emissive: 0x0a1c66 } : { color: 0xff6a10, emissive: 0x7a2600 }), roughness: 0.02, transparent: true, opacity: 0.66, side: THREE.DoubleSide, depthWrite: false, clearcoat: 1 });
+        else { t.map = k; t.normalMap = nm; t.vertexColors = false; if (ODCIEN[model]) t.color.setRGB(...ODCIEN[model]); }
+        q.material.envMap = env; q.material.envMapIntensity = t.metalness > 0.5 ? 1.5 : 1.25; q.material.needsUpdate = true;
       });
       dodaj(o);
     });
