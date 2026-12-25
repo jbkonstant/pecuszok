@@ -13,7 +13,7 @@ let at = 0;
 const show = (i) => {
   at = (i + prace.length) % prace.length;
   const p = JSON.parse(prace[at].dataset.praca), img = prace[at].querySelector('img');
-  $('dimg').src = img.src; $('dimg').alt = img.alt; $('dt').textContent = p.tytul;
+  $('dimg').src = img ? img.src : prace[at].dataset.src; $('dimg').alt = img ? img.alt : prace[at].dataset.alt; $('dt').textContent = p.tytul;
   view.classList.remove('zoom');
   $('dd').replaceChildren(...p.pola.flatMap(([a, b]) => ['dt', 'dd'].map((t, k) => Object.assign(document.createElement(t), { textContent: k ? b : a }))));
 };

@@ -1,9 +1,22 @@
 ---
 import Baza from '../../layouts/Baza.astro';
-import { sciezkiJezykow, teksty, t, adres, strona } from '../../data/jezyki.js';
+import Podglad from '../../components/Podglad.astro';
+import { foldery } from '../../data/prace.js';
+import { sciezkiJezykow, teksty, t, adres, strona, karta } from '../../data/jezyki.js';
 export const getStaticPaths = sciezkiJezykow;
 const { jezyk } = Astro.props;
+const przewin = t(teksty.przewin, jezyk);
 ---
 <Baza jezyk={jezyk}>
-  <section class="start"><a href={strona(jezyk, 'obrazy')} aria-label={t(teksty.wejdz, jezyk)}><img src={adres('img/home.jpg')} width="1800" height="1350" alt={t(teksty.sala, jezyk)} /></a></section>
+  <section id="spacer" data-baza={adres()} data-przewin={przewin}>
+    <div class="scena">
+      <a href={strona(jezyk, 'obrazy')} aria-label={t(teksty.wejdz, jezyk)}><img src={adres('img/home.jpg')} width="1800" height="1350" alt={t(teksty.sala, jezyk)} /></a>
+      <button id="podpis" disabled>{przewin}</button>
+    </div>
+  </section>
+  <section id="spis" aria-label={t(teksty.wszystkie, jezyk)}>
+    {foldery.map((f) => f.prace.map((p) => <button data-praca={karta(p, jezyk)} data-folder={f.slug} data-model={p.model} data-src={adres('img/' + p.plik)} data-alt={t(p.alt, jezyk)} data-podpis={`${t(p.tytul, jezyk)}${p.autor ? ', ' + p.autor : ''}`}>{t(f.tytul, jezyk)}: {t(p.tytul, jezyk)}</button>))}
+  </section>
+  <Podglad jezyk={jezyk} />
 </Baza>
+<script>import '../../scripts/spacer.js';</script>

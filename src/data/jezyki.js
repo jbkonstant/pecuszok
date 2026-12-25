@@ -18,6 +18,8 @@ export const teksty = {
   oKolekcji: { pl: 'O kolekcji', en: 'About', uk: 'Про колекцію' },
   kontakt: { pl: 'Kontakt', en: 'Contact', uk: 'Контакт' },
   zastepcze: { pl: 'Grafiki na stronie są zastępcze. W ich miejsce trafią zdjęcia prac.', en: 'The images on this site are placeholders. Photographs of the works will replace them.', uk: 'Зображення на сайті тимчасові. Їх замінять фотографії робіт.' },
+  przewin: { pl: 'Przewiń, żeby wejść', en: 'Scroll to enter', uk: 'Прокрутіть, щоб увійти' },
+  wszystkie: { pl: 'Wszystkie prace', en: 'All works', uk: 'Усі роботи' },
   wejdz: { pl: 'Wejdź do obrazów', en: 'Go to the paintings', uk: 'Перейти до картин' },
   sala: { pl: 'Biała sala z dużym obrazem w barwnych pasach i rzeźbą z brązu na postumencie', en: 'White room with a large painting in coloured bands and a bronze sculpture on a plinth', uk: 'Біла зала з великою картиною в кольорових смугах і бронзовою скульптурою на постаменті' },
   poprzednia: { pl: 'Poprzednia', en: 'Previous', uk: 'Попередня' },
@@ -35,3 +37,9 @@ export const teksty = {
   uwagaZastepcza: { pl: 'Grafika zastępcza, nie jest to praca z kolekcji.', en: 'Placeholder image, not a work from the collection.', uk: 'Тимчасове зображення, це не робота з колекції.' },
   mailPrzyklad: { pl: 'Adres przykładowy, do podmiany.', en: 'Sample address, to be replaced.', uk: 'Адреса для прикладу, буде замінена.' },
 };
+
+// Dane karty katalogowej dla podglądu pracy
+export const karta = (p, jezyk) => JSON.stringify({ tytul: t(p.tytul, jezyk), pola: [
+  ...['autor', 'technika', 'rok', 'wymiary', 'pochodzenie', 'wystawy'].map((k) => [t(teksty[k], jezyk), t(p[k], jezyk) || t(teksty.brak, jezyk)]),
+  ...(p.zastepcza ? [[t(teksty.uwaga, jezyk), t(teksty.uwagaZastepcza, jezyk)]] : []),
+] });

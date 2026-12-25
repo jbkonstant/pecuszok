@@ -21,6 +21,16 @@ npm run dev
 
 E-mail jest w `src/pages/[...jezyk]/kontakt.astro`, biogram i wystawy w `src/pages/[...jezyk]/o-kolekcji.astro`.
 
+## Galeria 3D
+
+Strona główna to spacer po galerii w Three.js (`src/scripts/spacer.js`). Sale mają światło wypalone wcześniej w Blenderze, pliki są w `public/3d/`. Prace pochodzą z `src/data/prace.js`:
+
+- pierwszy obraz z folderu „Obrazy” zamyka oś galerii, kolejne pięć wisi w pierwszej sali,
+- trzy pierwsze prace z „Obrazów z kolekcji” wiszą w ciemnej sali,
+- cztery pierwsze rzeźby i sześć pierwszych obiektów stoi na postumentach jako bryły (`model`) albo zdjęcia (bez `model`).
+
+Bez WebGL strona pokazuje zdjęcie sali z linkiem do obrazów.
+
 ## Języki
 
 Polski jest pod głównym adresem, angielski pod `/en/`, ukraiński pod `/uk/`. Napisy interfejsu są w `src/data/jezyki.js`, a teksty prac w `src/data/prace.js`. Gdy brakuje tłumaczenia, strona pokazuje polską wersję.

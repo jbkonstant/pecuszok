@@ -1,5 +1,6 @@
 // Podmiana pracy: wstaw zdjęcie do public/img/ i popraw jej wpis. Puste pola pokazują się jako „do uzupełnienia”.
 // Przy prawdziwym zdjęciu dopisz „zastepcza: false”.
+// „model” to bryła 3D na stronie głównej. Gdy wstawisz własne zdjęcie rzeźby lub obiektu, usuń go, a w galerii stanie zdjęcie.
 // Tekst może być zwykłym napisem (ten sam w każdym języku) albo tłumaczeniem: { pl, en, uk }.
 const z = { zastepcza: true };
 const kenio = { ...z, autor: 'Tobiasz Kenio' }, gil = { ...z, autor: 'Krzysztof Gil' };
@@ -31,19 +32,19 @@ export const foldery = [
     ] },
   { slug: 'rzezby', tytul: { pl: 'Rzeźby', en: 'Sculptures', uk: 'Скульптури' },
     prace: [
-      { ...z, plik: 's1.jpg', tytul: { pl: 'Brąz', en: 'Bronze', uk: 'Бронза' }, technika: { pl: 'brąz', en: 'bronze', uk: 'бронза' }, alt: { pl: 'Owalna rzeźba z brązu z otworem', en: 'Oval bronze sculpture with an opening', uk: 'Овальна бронзова скульптура з отвором' } },
-      { ...z, plik: 's2.jpg', tytul: { pl: 'Czarny marmur', en: 'Black marble', uk: 'Чорний мармур' }, technika: { pl: 'marmur', en: 'marble', uk: 'мармур' }, alt: { pl: 'Abstrakcyjna rzeźba z czarnego marmuru', en: 'Abstract black marble sculpture', uk: 'Абстрактна скульптура з чорного мармуру' } },
-      { ...z, plik: 's3.jpg', tytul: { pl: 'Drewno', en: 'Wood', uk: 'Дерево' }, technika: { pl: 'drewno', en: 'wood', uk: 'дерево' }, alt: { pl: 'Kolumna z zaokrąglonych drewnianych brył', en: 'Column of rounded wooden forms', uk: 'Колона із заокруглених дерев’яних форм' } },
-      { ...z, plik: 's4.jpg', tytul: { pl: 'Stal', en: 'Steel', uk: 'Сталь' }, technika: { pl: 'stal', en: 'steel', uk: 'сталь' }, alt: { pl: 'Splątana wstęga z polerowanej stali', en: 'Looped ribbon of polished steel', uk: 'Сплетена стрічка з полірованої сталі' } },
+      { ...z, plik: 's1.jpg', model: 's1', tytul: { pl: 'Brąz', en: 'Bronze', uk: 'Бронза' }, technika: { pl: 'brąz', en: 'bronze', uk: 'бронза' }, alt: { pl: 'Owalna rzeźba z brązu z otworem', en: 'Oval bronze sculpture with an opening', uk: 'Овальна бронзова скульптура з отвором' } },
+      { ...z, plik: 's2.jpg', model: 's2', tytul: { pl: 'Czarny marmur', en: 'Black marble', uk: 'Чорний мармур' }, technika: { pl: 'marmur', en: 'marble', uk: 'мармур' }, alt: { pl: 'Abstrakcyjna rzeźba z czarnego marmuru', en: 'Abstract black marble sculpture', uk: 'Абстрактна скульптура з чорного мармуру' } },
+      { ...z, plik: 's3.jpg', model: 's3', tytul: { pl: 'Drewno', en: 'Wood', uk: 'Дерево' }, technika: { pl: 'drewno', en: 'wood', uk: 'дерево' }, alt: { pl: 'Kolumna z zaokrąglonych drewnianych brył', en: 'Column of rounded wooden forms', uk: 'Колона із заокруглених дерев’яних форм' } },
+      { ...z, plik: 's4.jpg', model: 's4', tytul: { pl: 'Stal', en: 'Steel', uk: 'Сталь' }, technika: { pl: 'stal', en: 'steel', uk: 'сталь' }, alt: { pl: 'Splątana wstęga z polerowanej stali', en: 'Looped ribbon of polished steel', uk: 'Сплетена стрічка з полірованої сталі' } },
     ] },
   { slug: 'obiekty', tytul: { pl: 'Obiekty', en: 'Objects', uk: 'Об’єкти' },
     prace: [
-      { ...z, plik: 'o1.jpg', tytul: { pl: 'Ceramika', en: 'Ceramics', uk: 'Кераміка' }, technika: { pl: 'ceramika szkliwiona', en: 'glazed ceramic', uk: 'глазурована кераміка' }, alt: { pl: 'Turkusowa waza', en: 'Turquoise vase', uk: 'Бірюзова ваза' } },
-      { ...z, plik: 'o2.jpg', tytul: { pl: 'Szkło', en: 'Glass', uk: 'Скло' }, technika: { pl: 'szkło dmuchane', en: 'blown glass', uk: 'видувне скло' }, alt: { pl: 'Pomarańczowy i niebieski wazon', en: 'Orange vase and blue vase', uk: 'Помаранчева та синя вази' } },
-      { ...z, plik: 'o3.jpg', tytul: { pl: 'Maska', en: 'Mask', uk: 'Маска' }, technika: { pl: 'drewno', en: 'wood', uk: 'дерево' }, alt: { pl: 'Maska na metalowym stojaku', en: 'Mask on a metal stand', uk: 'Маска на металевій підставці' } },
-      { ...z, plik: 'o4.jpg', tytul: { pl: 'Krzesło', en: 'Chair', uk: 'Стілець' }, technika: { pl: 'sklejka, stal', en: 'plywood, steel', uk: 'фанера, сталь' }, alt: { pl: 'Krzesło z giętej sklejki', en: 'Bent plywood chair', uk: 'Стілець із гнутої фанери' } },
-      { ...z, plik: 'o5.jpg', tytul: { pl: 'Medal', en: 'Medal', uk: 'Медаль' }, technika: { pl: 'brąz', en: 'bronze', uk: 'бронза' }, alt: { pl: 'Medal z reliefem słońca nad falami', en: 'Medal with the sun above waves in relief', uk: 'Медаль із рельєфом сонця над хвилями' } },
-      { ...z, plik: 'o6.jpg', tytul: { pl: 'Tkanina', en: 'Textile', uk: 'Тканина' }, technika: { pl: 'wełna', en: 'wool', uk: 'вовна' }, alt: { pl: 'Tkanina w kolorowe romby', en: 'Textile with coloured diamonds', uk: 'Тканина з кольоровими ромбами' } },
+      { ...z, plik: 'o1.jpg', model: 'o1', tytul: { pl: 'Ceramika', en: 'Ceramics', uk: 'Кераміка' }, technika: { pl: 'ceramika szkliwiona', en: 'glazed ceramic', uk: 'глазурована кераміка' }, alt: { pl: 'Turkusowa waza', en: 'Turquoise vase', uk: 'Бірюзова ваза' } },
+      { ...z, plik: 'o2.jpg', model: 'o2', tytul: { pl: 'Szkło', en: 'Glass', uk: 'Скло' }, technika: { pl: 'szkło dmuchane', en: 'blown glass', uk: 'видувне скло' }, alt: { pl: 'Pomarańczowy i niebieski wazon', en: 'Orange vase and blue vase', uk: 'Помаранчева та синя вази' } },
+      { ...z, plik: 'o3.jpg', model: 'o3', tytul: { pl: 'Maska', en: 'Mask', uk: 'Маска' }, technika: { pl: 'drewno', en: 'wood', uk: 'дерево' }, alt: { pl: 'Maska na metalowym stojaku', en: 'Mask on a metal stand', uk: 'Маска на металевій підставці' } },
+      { ...z, plik: 'o4.jpg', model: 'o4', tytul: { pl: 'Krzesło', en: 'Chair', uk: 'Стілець' }, technika: { pl: 'sklejka, stal', en: 'plywood, steel', uk: 'фанера, сталь' }, alt: { pl: 'Krzesło z giętej sklejki', en: 'Bent plywood chair', uk: 'Стілець із гнутої фанери' } },
+      { ...z, plik: 'o5.jpg', model: 'o5', tytul: { pl: 'Medal', en: 'Medal', uk: 'Медаль' }, technika: { pl: 'brąz', en: 'bronze', uk: 'бронза' }, alt: { pl: 'Medal z reliefem słońca nad falami', en: 'Medal with the sun above waves in relief', uk: 'Медаль із рельєфом сонця над хвилями' } },
+      { ...z, plik: 'o6.jpg', model: 'o6', tytul: { pl: 'Tkanina', en: 'Textile', uk: 'Тканина' }, technika: { pl: 'wełna', en: 'wool', uk: 'вовна' }, alt: { pl: 'Tkanina w kolorowe romby', en: 'Textile with coloured diamonds', uk: 'Тканина з кольоровими ромбами' } },
     ] },
 ];
 
