@@ -20,14 +20,14 @@ const JASNIEJ = { s1: 3.2, s3: 1.9, o3: 1.4, o5: 1.5 };
 
 async function start() {
   const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  r.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  let ostrosc = Math.min(devicePixelRatio, 1.75); r.setPixelRatio(ostrosc);
   const scena = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(45, 1, 0.05, 60);
   const tex = new THREE.TextureLoader(), glb = new GLTFLoader();
-  const kolor = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const kolor = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   let brudne = true, gora = 0;
 
   const [dane, swiatlo, sciana, faktura] = await Promise.all([fetch(baza + '3d/hall.json').then((o) => o.json()), tex.loadAsync(baza + '3d/hall.webp').then(kolor), tex.loadAsync(baza + '3d/wejscie.webp').then(kolor), tex.loadAsync(baza + '3d/faktura.webp')]);
-  faktura.wrapS = faktura.wrapT = THREE.MirroredRepeatWrapping; faktura.anisotropy = 8;
+  faktura.wrapS = faktura.wrapT = THREE.MirroredRepeatWrapping; faktura.anisotropy = 4;
 
   // Sale i świetliki
   const geo = new THREE.BufferGeometry(), n = dane.p.length / 12;
@@ -54,7 +54,7 @@ async function start() {
 
   // Podłoga: wypalone światło i rozmyte odbicie sal
   const f = dane.podloga, v2 = (i) => ({ value: new THREE.Vector2(f[i], f[i + 1]) });
-  const podloga = new Reflector(new THREE.PlaneGeometry(9, 53), { textureWidth: 1024, textureHeight: 1024, clipBias: 0.002, shader: {
+  const podloga = new Reflector(new THREE.PlaneGeometry(9, 53), { textureWidth: 512, textureHeight: 512, multisample: 0, clipBias: 0.002, shader: {
     name: 'Podloga',
     uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, mapa: { value: null }, a: v2(0), b: v2(2), d: v2(6) },
     vertexShader: `uniform mat4 textureMatrix; varying vec4 vR; varying vec2 vU; varying vec3 vP;
@@ -64,8 +64,8 @@ async function start() {
       void main(){
         vec3 baza=texture2D(mapa,a+(b-a)*vU.x+(d-a)*clamp((vU.y*53.-9.)/44.,.002,.998)).rgb; // przed wejściem brzegowy kolor
         vec2 u=vR.xy/vR.w; float k=6.2831*h(gl_FragCoord.xy); vec3 o=vec3(0.);
-        for(int i=0;i<12;i++){ float f=float(i); float q=.0016+.011*sqrt((f+.5)/12.); o+=texture2D(tDiffuse,u+q*vec2(cos(k+f*2.4)*.7,sin(k+f*2.4)*1.6)).rgb; }
-        o=min(o/12.,vec3(1.2));
+        for(int i=0;i<6;i++){ float f=float(i); float q=.0016+.011*sqrt((f+.5)/6.); o+=texture2D(tDiffuse,u+q*vec2(cos(k+f*2.4)*.7,sin(k+f*2.4)*1.6)).rgb; }
+        o=min(o/6.,vec3(1.2));
         float kat=1.-abs(normalize(cameraPosition-vP).y); float fr=.10+.50*pow(kat,4.);
         gl_FragColor=vec4(mix(baza,o,fr),1.);
         #include <colorspace_fragment>
@@ -161,15 +161,23 @@ async function start() {
   const cel = () => { const o = sekcja.getBoundingClientRect(); return Math.min(1, Math.max(0, (gora - o.top) / (o.height - ekran.offsetHeight))); };
   // Zwalnia przy każdej pracy i przyspiesza między nimi
   const naTrasie = (t) => { let i = 1; while (i < trasa.length - 1 && t > trasa[i].t) i++; const a = trasa[i - 1], b = trasa[i], k = (t - a.t) / (b.t - a.t); return { u: (i - 1 + k * k * (3 - 2 * k)) / (trasa.length - 1), blisko: k < 0.5 ? a : b }; };
-  const klatka = () => {
+  // Gdy ruch się zacina, obniża rozdzielczość, aż sprzęt nadąży
+  let ostatnia = 0, wolne = 0;
+  const dopasuj = (czas) => {
+    const dt = czas - ostatnia; ostatnia = czas; if (!(dt > 0 && dt < 250)) return;
+    wolne = Math.max(0, wolne + (dt > 26 ? 1 : -0.5));
+    if (wolne > 10 && ostrosc > 0.6) { ostrosc = Math.max(0.6, ostrosc * 0.8); wolne = 0; r.setPixelRatio(ostrosc); mierz(); }
+  };
+  const klatka = (czas) => {
     const d = cel() - postep, mx = mysz.x - mm.x, my = mysz.y - mm.y;
     if (!widac || (!brudne && Math.abs(d) < 1e-5 && Math.abs(mx) + Math.abs(my) < 1e-3)) return;
-    brudne = false; postep += spokoj ? d : d * 0.085; mm.x += mx * 0.06; mm.y += my * 0.06;
+    dopasuj(czas); brudne = false; postep += spokoj ? d : d * 0.085; mm.x += mx * 0.06; mm.y += my * 0.06;
     const { u, blisko } = naTrasie(postep); kp.getPoint(u, kamera.position); kc.getPoint(u, c);
     kamera.position.y += mm.y * 0.04; kamera.lookAt(c);
     const wejscie = Math.min(1, postep / trasa[1].t), otwarcie = Math.min(1, Math.max(0, (wejscie - 0.12) / 0.8));
     zawias.rotation.y = -1.85 * otwarcie * otwarcie * (3 - 2 * otwarcie);
-    document.body.style.setProperty('--wstep', Math.max(0, 1 - wejscie * 2.6)); document.body.classList.toggle('wsrodku', wejscie > 0.39);
+    document.body.style.setProperty('--wstep', Math.max(0, 1 - wejscie * 2.6)); podloga.visible = wejscie > 0.01; // na wizytówce podłogi nie widać
+    document.body.classList.toggle('wsrodku', wejscie > 0.39);
     kamera.rotateY(-mm.x * 0.035); r.render(scena, kamera);
     if (blisko !== teraz) { teraz = blisko; podpis.textContent = blisko.b ? blisko.b.dataset.podpis : sekcja.dataset.przewin; podpis.hidden = !blisko.b && blisko !== trasa[0]; podpis.disabled = !blisko.b; }
   };
