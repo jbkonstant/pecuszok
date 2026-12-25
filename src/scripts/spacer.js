@@ -137,9 +137,9 @@ async function start() {
   const trasa = [{ p: V(0, 0, 0), c: V(0, 0, 0), w: 0 }, { p: V(0, OKO, -4.9), c: V(0, OKO, 12), w: 1.5 }, { p: V(0, OKO, -1.8), c: V(0, OKO, 12), w: 0.9 }];
   for (const [s, g, b] of przystanki) trasa.push({ p: V(s * 0.45, OKO, g - 0.75), c: V(s * SCIANA, OKO, g), b, w: 1 });
   z('rzezby').slice(0, 4).forEach((b, i) => { const [x, g, y] = RZEZBY[i]; trasa.push({ p: V(-x * 0.35, 1.65, g - 2.1), c: V(x, y + 0.4, g), b, w: 1 }); });
-  if (z('obiekty')[1]) trasa.push({ p: V(0.6, OKO, 35), c: V(-3.5, 1.1, 36.6), b: z('obiekty')[1], w: 1.2 });
-  if (z('obiekty')[3]) trasa.push({ p: V(-0.9, 1.5, 34.4), c: V(3.2, 0.95, 36.8), b: z('obiekty')[3], w: 1 });
-  trasa.push({ p: V(0, OKO, 35.5), c: V(0, 1.62, KONIEC), b: z('obrazy')[0], w: 1 }, { p: V(0, 1.62, 39), c: V(0, 1.62, KONIEC), b: z('obrazy')[0], w: 0.8 });
+  if (z('obiekty')[1]) trasa.push({ p: V(0.6, OKO, 35), c: V(-3.5, 1.1, 36.6), szkla: true, b: z('obiekty')[1], w: 1.2 });
+  if (z('obiekty')[3]) trasa.push({ p: V(-0.9, 1.5, 34.4), c: V(3.2, 0.95, 36.8), krzeslo: true, b: z('obiekty')[3], w: 1 });
+  trasa.push({ p: V(0, OKO, 34.6), c: V(0, 1.62, KONIEC), b: z('obrazy')[0], w: 1 }, { p: V(0, 1.62, 39), c: V(0, 1.62, KONIEC), b: z('obrazy')[0], w: 0.8 });
   let suma = 0; trasa.forEach((t) => (t.t = suma += t.w)); trasa.forEach((t) => (t.t /= suma));
   sekcja.style.height = `${100 + suma * 75}vh`;
   const krzywa = (k, napiecie) => new THREE.CatmullRomCurve3(trasa.map((t) => t[k]), false, 'catmullrom', napiecie), kp = krzywa('p', 0.35), kc = krzywa('c', 0.2);
@@ -148,10 +148,13 @@ async function start() {
   const mierz = () => {
     const w = ekran.clientWidth, h = ekran.clientHeight; gora = parseFloat(getComputedStyle(ekran).top) || 0; r.setSize(w, h, false); kamera.aspect = w / h;
     // Na wąskim ekranie szerszy kadr, żeby obraz zmieścił się w całości
-    kamera.fov = w / h > 1.1 ? 44 : Math.min(72, 2 * Math.atan(0.44 / (w / h)) * 180 / Math.PI);
+    kamera.fov = w / h > 1.1 ? 44 : Math.min(72, 2 * Math.atan(0.29 / (w / h)) * 180 / Math.PI);
     // Pierwszy kadr to wizytówka: prawa krawędź ekranu zawsze na żółtym pasie, dół na podłodze
     const wys = Math.max(4.6, 4.9 / kamera.aspect), x = 1.95 - wys * kamera.aspect / 2, tg = Math.tan(kamera.fov * Math.PI / 360);
     trasa[0].p.set(x, wys / 2, PRZOD + wys / 2 / tg); trasa[0].c.set(x, wys / 2, -12);
+    const wasko = kamera.aspect < 1; // na telefonie krok w tył przy naczyniach i krzesło na środku
+    trasa.find((t) => t.szkla)?.p.copy(wasko ? V(2.6, OKO, 36.6) : V(0.6, OKO, 35));
+    trasa.find((t) => t.krzeslo)?.c.copy(wasko ? V(2.75, 0.85, 35.4) : V(3.2, 0.95, 36.8));
     kamera.updateProjectionMatrix(); brudne = true;
   };
   new ResizeObserver(mierz).observe(ekran); mierz();

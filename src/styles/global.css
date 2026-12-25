@@ -54,20 +54,25 @@ dialog[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,360px
 .wsrodku.menu header{position:fixed;visibility:visible;opacity:1;transform:none;width:min(420px,100vw);height:100dvh;background:var(--turkus) var(--farba) center/cover!important;padding:var(--g)}.wsrodku.menu h1{font-size:44px}
 #spis{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-@media(max-width:760px){
+@media(max-width:760px),(max-height:500px) and (orientation:landscape){
 body{display:block}.m{display:block;top:10px}
-header{z-index:5;height:64px;padding:0 var(--g);display:block}header::after{display:none}h1{font-size:19px;line-height:64px}h1 br{display:none}
+header{z-index:5;height:64px;padding:0 var(--g);display:block}header::after{display:none}h1{font-size:19px;line-height:64px}h1 a{display:inline-block}h1 br{display:none}
 .znak,header .uwaga,nav,.lang{display:none}
-nav a{font-size:25px;font-stretch:112%;line-height:50px;letter-spacing:-.015em}nav a.gap{margin-top:0}.lang{gap:26px;margin-top:22px;font-size:17px}.lang a{line-height:44px}
+nav a{font-size:25px;font-stretch:112%;line-height:50px;letter-spacing:-.015em}nav a.gap{margin-top:0}.lang{gap:26px;margin-top:22px;font-size:17px}.lang a{line-height:44px;padding:0 8px;margin-left:-8px}
 .menu header,.wsrodku.menu header{height:100dvh;width:100vw;padding:20px var(--g)}.menu header::after,.wsrodku.menu header::after{display:block;top:64%;left:36%;width:120vw}
-.menu h1,.wsrodku.menu h1{font-size:40px;line-height:.98}.menu h1 br{display:inline}.menu .znak{display:block}.menu nav{display:block}.menu .lang{display:flex}body.menu{overflow:hidden}
+.menu h1,.wsrodku.menu h1{font-size:40px;line-height:.98}.menu h1 br{display:inline}.menu .znak{display:block}.menu nav{display:block}.menu .lang{display:flex}body.menu{overflow:hidden}.menu header{overflow-y:auto!important}.home.menu h1,.home.menu.wsrodku h1{font-size:40px}
 .home .m{position:fixed}.home header{height:auto;padding:22px var(--g)}.home h1{font-size:15.6vw;line-height:.96}.home h1 br{display:inline}.home:not(.menu) .znak{display:block}
 .home.menu:not(.wsrodku) header{position:fixed;background:var(--turkus) var(--farba) center/cover!important;height:100dvh}
 .home:not(.wsrodku):not(.menu) .m{top:auto;bottom:var(--g);left:var(--g);right:auto}
 .wsrodku #podpis{right:auto;left:var(--g)}
 .fold{padding:28px 0 48px}.top{grid-template-columns:minmax(0,1fr);padding:0 var(--g) 28px}
-.strip{flex-direction:column;overflow:visible;gap:34px;padding:0 var(--g)}.strip img{height:auto;width:100%}.strip button{width:100%}
 .text{padding:28px var(--g) 48px}.text p{font-size:17px}dl{grid-template-columns:6.4em minmax(0,1fr)}
 dialog[open]{display:block;overflow:auto}.view{height:auto;max-height:70dvh}.view img{max-height:calc(62dvh - 2*var(--g))}.info{height:auto;padding:0 var(--g) var(--g)}.bar button{line-height:44px}.info h2{margin-top:20px}
-.note{display:block;padding:20px var(--g) 28px;font-size:13px}}
+.note{display:block;padding:20px var(--g) 28px;font-size:13px}.big{display:inline-block;padding:10px 0}}
+@media(max-width:760px){.strip{flex-direction:column;overflow:visible;gap:34px;padding:0 var(--g)}.strip img{height:auto;width:100%}.strip button{width:100%}}
+/* Telefon w poziomie */
+@media(max-height:500px) and (orientation:landscape){
+header{position:relative}.home header{position:absolute}.m{position:fixed}.home h1{font-size:min(8.1vw,21vh)}.strip{padding-left:var(--g);scroll-padding-left:var(--g)}.view,.info{height:100dvh!important;max-height:none!important}.view img{max-height:calc(100dvh - 2*var(--g))!important}dialog[open]{display:grid!important}
+.menu header,.home.menu header,.wsrodku.menu header{position:fixed!important;display:grid;grid-template:auto 1fr auto/minmax(0,1fr) minmax(0,1.3fr);gap:0 24px;align-items:start}.menu nav{grid-area:1/2/3/3;margin:0}.menu .lang{grid-area:3/2;margin-top:6px}nav a{font-size:20px;line-height:44px}
+.menu header::after,.wsrodku.menu header::after{left:-14%;top:70%;width:46vw}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}@view-transition{navigation:none}}
