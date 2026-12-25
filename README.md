@@ -29,7 +29,11 @@ Strona główna to spacer po galerii w Three.js (`src/scripts/spacer.js`). Sale 
 - trzy pierwsze prace z „Obrazów z kolekcji” wiszą w ciemnej sali,
 - cztery pierwsze rzeźby i sześć pierwszych obiektów stoi na postumentach jako bryły (`model`) albo zdjęcia (bez `model`).
 
-Bez WebGL strona pokazuje zdjęcie sali z linkiem do obrazów.
+Wejście to kompozycja z wizytówki (`public/3d/wejscie.webp`), a zielone pole jest drzwiami. Bez WebGL strona pokazuje samą kompozycję z linkiem do obrazów.
+
+## Kod QR
+
+`public/qr.svg` prowadzi do `https://jbkonstant.github.io/pecuszok/`. Po podpięciu własnej domeny wygeneruj go na nowo, zanim wizytówki pójdą do druku.
 
 ## Języki
 

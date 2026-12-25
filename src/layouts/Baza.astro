@@ -1,9 +1,6 @@
 ---
-import '@fontsource-variable/poltawski-nowy';
-import '@fontsource-variable/instrument-sans';
-// Cyrylica: przeglądarka pobiera te kroje tylko tam, gdzie występują jej litery
-import '@fontsource-variable/source-serif-4';
-import '@fontsource-variable/onest';
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/onest'; // cyrylica
 import '../styles/global.css';
 import { foldery, saZastepcze } from '../data/prace.js';
 import { jezyki, teksty, t, adres, strona } from '../data/jezyki.js';
@@ -16,22 +13,23 @@ const menu = [...foldery.map((f) => [f.slug, t(f.tytul, jezyk)]), ['o-kolekcji',
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>{tytul ? `${tytul} | Paweł Pecuszok` : T('tytul')}</title>
+<title>{tytul ? `${tytul} | Tobiasz Kenio` : T('tytul')}</title>
 <meta name="description" content={opis} />
 <link rel="icon" href={adres('ikona.svg')} type="image/svg+xml" />
 {Object.keys(jezyki).map((j) => <link rel="alternate" hreflang={j} href={new URL(strona(j, slug), Astro.site)} />)}
 </head>
-<body>
-<header>
-  <h1><a href={strona(jezyk)}>Paweł Pecuszok</a></h1>
-  <button class="m" aria-expanded="false">{T('menu')}</button>
+<body class:list={{ home: !slug }}>
+<button class="m" aria-expanded="false">{T('menu')}</button>
+<header style={`background-image:url(${adres('tlo/turkus.webp')});--farba:url(${adres('tlo/turkus.webp')});--kolo:url(${adres('tlo/pomarancz.webp')})`}>
+  <h1><a href={strona(jezyk)}>Tobiasz<br /> Kenio</a></h1>
+  <p class="znak">Paweł<br />Pecuszok</p>
   <nav aria-label={T('foldery')}>
     {menu.map(([s, nazwa]) => <a href={strona(jezyk, s)} class:list={{ gap: s === 'o-kolekcji' }} aria-current={s === slug ? 'page' : undefined}>{nazwa}</a>)}
   </nav>
   <div class="lang" role="navigation" aria-label={T('jezyk')}>
     {Object.entries(jezyki).map(([j, nazwa]) => <a href={strona(j, slug)} lang={j} hreflang={j} aria-label={nazwa} aria-current={j === jezyk ? 'true' : undefined}>{j === 'uk' ? 'УКР' : j.toUpperCase()}</a>)}
   </div>
-  {saZastepcze && <p>{T('zastepcze')}</p>}
+  {saZastepcze && <p class="uwaga">{T('zastepcze')}</p>}
 </header>
 <main>
   <slot />

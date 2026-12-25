@@ -13,7 +13,7 @@ export const foldery = [
       en: 'Paweł Pecuszok paints under the name Tobiasz Kenio. Strong colour, contrast and abstraction, even when a painting begins with the landscape of Podlasie.',
       uk: 'Paweł Pecuszok малює під іменем Tobiasz Kenio. Насичений колір, контраст і абстракція, навіть коли картина починається з краєвиду Підляшшя.' },
     prace: [
-      { ...kenio, plik: 't1.jpg', tytul: obraz(1), alt: { pl: 'Abstrakcyjny pejzaż w poziomych pasach', en: 'Abstract landscape in horizontal bands', uk: 'Абстрактний краєвид із горизонтальних смуг' } },
+      { ...kenio, plik: 't1.jpg', tytul: obraz(1), alt: { pl: 'Pomarańczowy łuk nad zielonym i żółtym polem na turkusie', en: 'Orange arch over green and yellow fields on teal', uk: 'Помаранчева арка над зеленим і жовтим полями на бірюзовому тлі' } },
       { ...kenio, plik: 't2.jpg', tytul: obraz(2), alt: { pl: 'Gęste pionowe pociągnięcia w turkusie, czerwieni i żółci', en: 'Dense vertical strokes in teal, red and yellow', uk: 'Густі вертикальні мазки бірюзового, червоного та жовтого' } },
       { ...kenio, plik: 't3.jpg', tytul: obraz(3), alt: { pl: 'Kolorowe trójkąty zbiegające się w jednym punkcie', en: 'Coloured triangles meeting at one point', uk: 'Кольорові трикутники, що сходяться в одній точці' } },
       { ...kenio, plik: 't5.jpg', tytul: obraz(4), alt: { pl: 'Gęste pionowe pociągnięcia w czerwieni i pomarańczu', en: 'Dense vertical strokes in red and orange', uk: 'Густі вертикальні мазки червоного та помаранчевого' } },

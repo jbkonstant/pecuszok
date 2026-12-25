@@ -26,7 +26,8 @@ async function start() {
   const kolor = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   let brudne = true, gora = 0;
 
-  const [dane, swiatlo] = await Promise.all([fetch(baza + '3d/hall.json').then((o) => o.json()), tex.loadAsync(baza + '3d/hall.webp').then(kolor)]);
+  const [dane, swiatlo, sciana, faktura] = await Promise.all([fetch(baza + '3d/hall.json').then((o) => o.json()), tex.loadAsync(baza + '3d/hall.webp').then(kolor), tex.loadAsync(baza + '3d/wejscie.webp').then(kolor), tex.loadAsync(baza + '3d/faktura.webp')]);
+  faktura.wrapS = faktura.wrapT = THREE.MirroredRepeatWrapping; faktura.anisotropy = 8;
 
   // Sale i świetliki
   const geo = new THREE.BufferGeometry(), n = dane.p.length / 12;
@@ -34,6 +35,12 @@ async function start() {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(dane.u, 2));
   geo.setIndex(Array.from({ length: n }, (_, i) => [0, 1, 2, 0, 2, 3].map((k) => i * 4 + k)).flat());
   const sale = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: swiatlo, side: THREE.DoubleSide, dithering: true }));
+  // Ślady pędzla na ścianach, liczone z położenia w metrach
+  sale.material.onBeforeCompile = (s) => {
+    s.uniforms.faktura = { value: faktura };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vM; uniform sampler2D faktura;').replace('#include <map_fragment>', '#include <map_fragment>\nif (vM.y < 4.59) diffuseColor.rgb *= texture2D(faktura, vec2(vM.x + vM.z, vM.y) / 2.6).r / .78;');
+  };
   scena.add(sale);
   for (const [a, b] of [[-1.6, 9.6], [21.9, 30.6], [33.9, 39.6]]) {
     const niebo = new THREE.Mesh(new THREE.PlaneGeometry(3, b - a), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3.1, 3.25) }));
@@ -47,7 +54,7 @@ async function start() {
 
   // Podłoga: wypalone światło i rozmyte odbicie sal
   const f = dane.podloga, v2 = (i) => ({ value: new THREE.Vector2(f[i], f[i + 1]) });
-  const podloga = new Reflector(new THREE.PlaneGeometry(9, 44), { textureWidth: 1024, textureHeight: 1024, clipBias: 0.002, shader: {
+  const podloga = new Reflector(new THREE.PlaneGeometry(9, 53), { textureWidth: 1024, textureHeight: 1024, clipBias: 0.002, shader: {
     name: 'Podloga',
     uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, mapa: { value: null }, a: v2(0), b: v2(2), d: v2(6) },
     vertexShader: `uniform mat4 textureMatrix; varying vec4 vR; varying vec2 vU; varying vec3 vP;
@@ -55,7 +62,7 @@ async function start() {
     fragmentShader: `uniform sampler2D tDiffuse, mapa; uniform vec2 a,b,d; varying vec4 vR; varying vec2 vU; varying vec3 vP;
       float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       void main(){
-        vec3 baza=texture2D(mapa,a+(b-a)*vU.x+(d-a)*vU.y).rgb;
+        vec3 baza=texture2D(mapa,a+(b-a)*vU.x+(d-a)*clamp((vU.y*53.-9.)/44.,.002,.998)).rgb; // przed wejściem brzegowy kolor
         vec2 u=vR.xy/vR.w; float k=6.2831*h(gl_FragCoord.xy); vec3 o=vec3(0.);
         for(int i=0;i<12;i++){ float f=float(i); float q=.0016+.011*sqrt((f+.5)/12.); o+=texture2D(tDiffuse,u+q*vec2(cos(k+f*2.4)*.7,sin(k+f*2.4)*1.6)).rgb; }
         o=min(o/12.,vec3(1.2));
@@ -64,7 +71,18 @@ async function start() {
         #include <colorspace_fragment>
       }` } });
   podloga.material.uniforms.mapa.value = swiatlo; // poza szablonem, bo Reflector klonuje uniformy razem z teksturą
-  podloga.rotation.x = -Math.PI / 2; podloga.position.set(0, 0, -19); scena.add(podloga);
+  podloga.rotation.x = -Math.PI / 2; podloga.position.set(0, 0, -14.5); scena.add(podloga);
+
+  // Wejście: malowana ściana z wizytówki, zielone pole to drzwi. Wymiary w metrach, ściana na z = 3.
+  const PRZOD = 3, LEWA = -1.34, PRAWA = 1.34, gorna = (x) => -1.98 + Math.sqrt(5.41 ** 2 - (x - 2.17) ** 2);
+  const pole = (x) => [new THREE.Vector2(x, -0.05), new THREE.Vector2(x, gorna(x))], luk = Array.from({ length: 33 }, (_, i) => LEWA + (PRAWA - LEWA) * i / 32).map((x) => pole(x)[1]);
+  const obrys = [pole(LEWA)[0], ...luk, pole(PRAWA)[0]];
+  const maluj = (g) => { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, (p.getX(i) + 9) / 12.2, p.getY(i) / 10.6); return g; };
+  const farba = new THREE.MeshBasicMaterial({ map: sciana }), oscieze = new THREE.MeshBasicMaterial({ color: 0xc9480d }), kant = new THREE.MeshBasicMaterial({ color: 0x084a2f });
+  const mur = new THREE.Shape([[-9, -0.05], [3.2, -0.05], [3.2, 10.6], [-9, 10.6]].map((p) => new THREE.Vector2(...p))); mur.holes.push(new THREE.Path(obrys));
+  const murBryla = new THREE.Mesh(maluj(new THREE.ExtrudeGeometry(mur, { depth: 0.3, bevelEnabled: false })), [farba, oscieze]); murBryla.position.z = PRZOD - 0.3; scena.add(murBryla);
+  const zawias = new THREE.Group(), skrzydlo = new THREE.Mesh(maluj(new THREE.ExtrudeGeometry(new THREE.Shape(obrys), { depth: 0.07, bevelEnabled: false })), [farba, kant]);
+  zawias.position.set(PRAWA, 0, PRZOD - 0.07); skrzydlo.position.x = -PRAWA; zawias.add(skrzydlo); scena.add(zawias);
 
   const cele = [], przystanki = [];
   const zaladuj = (m, b, gotowe) => tex.load(b.dataset.src, (t) => { m.map = kolor(t); m.color.setScalar(1); m.needsUpdate = true; gotowe(t.image.width / t.image.height); brudne = true; });
@@ -103,10 +121,10 @@ async function start() {
       let szkla = 0;
       o.traverse((k) => {
         if (!k.isMesh) return;
-        k.material.envMapIntensity = 1.1;
+        k.material.envMapIntensity = k.material.metalness > 0.5 ? 2.1 : 1.35;
         if (JASNIEJ[model]) k.material.color.setScalar(JASNIEJ[model]);
         // Prawdziwa refrakcja wymaga dodatkowego przebiegu całej sceny, więc szkło jest półprzezroczyste
-        if (k.material.transmission) k.material = new THREE.MeshPhysicalMaterial({ color: szkla++ ? 0x2f5fe0 : 0xff6a10, roughness: 0.03, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, clearcoat: 1 });
+        if (k.material.transmission) k.material = new THREE.MeshPhysicalMaterial({ ...(szkla++ ? { color: 0x2f5fe0, emissive: 0x0a1c66 } : { color: 0xff6a10, emissive: 0x8a2c00 }), roughness: 0.03, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, clearcoat: 1 });
       });
       dodaj(o);
     });
@@ -116,7 +134,7 @@ async function start() {
 
   // Trasa: p pozycja, c punkt patrzenia, b praca, w długość odcinka
   const V = (x, y, g) => new THREE.Vector3(x, y, -g);
-  const trasa = [{ p: V(0, OKO, -2.4), c: V(0, OKO, 12), w: 0 }];
+  const trasa = [{ p: V(0, 0, 0), c: V(0, 0, 0), w: 0 }, { p: V(0, OKO, -4.9), c: V(0, OKO, 12), w: 1.5 }, { p: V(0, OKO, -1.8), c: V(0, OKO, 12), w: 0.9 }];
   for (const [s, g, b] of przystanki) trasa.push({ p: V(s * 0.45, OKO, g - 0.75), c: V(s * SCIANA, OKO, g), b, w: 1 });
   z('rzezby').slice(0, 4).forEach((b, i) => { const [x, g, y] = RZEZBY[i]; trasa.push({ p: V(-x * 0.35, 1.65, g - 2.1), c: V(x, y + 0.4, g), b, w: 1 }); });
   if (z('obiekty')[1]) trasa.push({ p: V(0.6, OKO, 35), c: V(-3.5, 1.1, 36.6), b: z('obiekty')[1], w: 1.2 });
@@ -131,6 +149,9 @@ async function start() {
     const w = ekran.clientWidth, h = ekran.clientHeight; gora = parseFloat(getComputedStyle(ekran).top) || 0; r.setSize(w, h, false); kamera.aspect = w / h;
     // Na wąskim ekranie szerszy kadr, żeby obraz zmieścił się w całości
     kamera.fov = w / h > 1.1 ? 44 : Math.min(72, 2 * Math.atan(0.44 / (w / h)) * 180 / Math.PI);
+    // Pierwszy kadr to wizytówka: prawa krawędź ekranu zawsze na żółtym pasie, dół na podłodze
+    const wys = Math.max(4.6, 4.9 / kamera.aspect), x = 1.95 - wys * kamera.aspect / 2, tg = Math.tan(kamera.fov * Math.PI / 360);
+    trasa[0].p.set(x, wys / 2, PRZOD + wys / 2 / tg); trasa[0].c.set(x, wys / 2, -12);
     kamera.updateProjectionMatrix(); brudne = true;
   };
   new ResizeObserver(mierz).observe(ekran); mierz();
@@ -145,8 +166,12 @@ async function start() {
     if (!widac || (!brudne && Math.abs(d) < 1e-5 && Math.abs(mx) + Math.abs(my) < 1e-3)) return;
     brudne = false; postep += spokoj ? d : d * 0.085; mm.x += mx * 0.06; mm.y += my * 0.06;
     const { u, blisko } = naTrasie(postep); kp.getPoint(u, kamera.position); kc.getPoint(u, c);
-    kamera.position.y += mm.y * 0.05; kamera.lookAt(c); kamera.rotateY(-mm.x * 0.035); r.render(scena, kamera);
-    if (blisko !== teraz) { teraz = blisko; podpis.textContent = blisko.b ? blisko.b.dataset.podpis : sekcja.dataset.przewin; podpis.disabled = !blisko.b; }
+    kamera.position.y += mm.y * 0.04; kamera.lookAt(c);
+    const wejscie = Math.min(1, postep / trasa[1].t), otwarcie = Math.min(1, Math.max(0, (wejscie - 0.12) / 0.8));
+    zawias.rotation.y = -1.85 * otwarcie * otwarcie * (3 - 2 * otwarcie);
+    document.body.style.setProperty('--wstep', Math.max(0, 1 - wejscie * 2.6)); document.body.classList.toggle('wsrodku', wejscie > 0.39);
+    kamera.rotateY(-mm.x * 0.035); r.render(scena, kamera);
+    if (blisko !== teraz) { teraz = blisko; podpis.textContent = blisko.b ? blisko.b.dataset.podpis : sekcja.dataset.przewin; podpis.hidden = !blisko.b && blisko !== trasa[0]; podpis.disabled = !blisko.b; }
   };
   podpis.onclick = () => teraz.b?.click();
   r.setAnimationLoop(klatka);
@@ -156,7 +181,7 @@ async function start() {
 
   const promien = new THREE.Raycaster(), traf = (e) => {
     const o = el.getBoundingClientRect(); promien.setFromCamera(new THREE.Vector2((e.clientX - o.left) / o.width * 2 - 1, 1 - (e.clientY - o.top) / o.height * 2), kamera);
-    return promien.intersectObjects([...cele, sale], false)[0]?.object.userData.b;
+    return promien.intersectObjects([...cele, sale, murBryla, skrzydlo], false)[0]?.object.userData.b;
   };
   el.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; if (!spokoj) { mysz.x = e.offsetX / el.clientWidth * 2 - 1; mysz.y = 1 - e.offsetY / el.clientHeight * 2; } el.style.cursor = traf(e) ? 'pointer' : ''; });
   el.addEventListener('click', (e) => traf(e)?.click());
@@ -164,4 +189,4 @@ async function start() {
 }
 
 // Bez WebGL zostaje zdjęcie sali z linkiem do obrazów
-start().catch((e) => { console.warn('Galeria 3D niedostępna:', e); sekcja.style.height = ''; });
+start().catch((e) => { console.warn('Galeria 3D niedostępna:', e); sekcja.style.height = ''; podpis.hidden = true; });

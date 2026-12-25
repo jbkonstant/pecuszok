@@ -10,8 +10,8 @@ export const strona = (jezyk, slug = '') => adres((jezyk === 'pl' ? '' : jezyk +
 export const t = (tekst, jezyk) => (tekst && typeof tekst === 'object' ? tekst[jezyk] ?? tekst.pl : tekst);
 
 export const teksty = {
-  tytul: { pl: 'Kolekcja Pawła Pecuszoka', en: 'The Paweł Pecuszok Collection', uk: 'Колекція Paweł Pecuszok' },
-  opis: { pl: 'Kolekcja sztuki Pawła Pecuszoka: obrazy, rzeźby i obiekty.', en: 'The art collection of Paweł Pecuszok: paintings, sculptures and objects.', uk: 'Мистецька колекція Paweł Pecuszok: картини, скульптури та об’єкти.' },
+  tytul: { pl: 'Tobiasz Kenio | Paweł Pecuszok', en: 'Tobiasz Kenio | Paweł Pecuszok', uk: 'Tobiasz Kenio | Paweł Pecuszok' },
+  opis: { pl: 'Obrazy Tobiasza Kenio i kolekcja sztuki Pawła Pecuszoka: obrazy, rzeźby i obiekty.', en: 'Paintings by Tobiasz Kenio and the art collection of Paweł Pecuszok: paintings, sculptures and objects.', uk: 'Картини Tobiasz Kenio та мистецька колекція Paweł Pecuszok: картини, скульптури та об’єкти.' },
   foldery: { pl: 'Foldery', en: 'Folders', uk: 'Розділи' },
   jezyk: { pl: 'Język', en: 'Language', uk: 'Мова' },
   menu: { pl: 'Menu', en: 'Menu', uk: 'Меню' },
@@ -21,7 +21,7 @@ export const teksty = {
   przewin: { pl: 'Przewiń, żeby wejść', en: 'Scroll to enter', uk: 'Прокрутіть, щоб увійти' },
   wszystkie: { pl: 'Wszystkie prace', en: 'All works', uk: 'Усі роботи' },
   wejdz: { pl: 'Wejdź do obrazów', en: 'Go to the paintings', uk: 'Перейти до картин' },
-  sala: { pl: 'Biała sala z dużym obrazem w barwnych pasach i rzeźbą z brązu na postumencie', en: 'White room with a large painting in coloured bands and a bronze sculpture on a plinth', uk: 'Біла зала з великою картиною в кольорових смугах і бронзовою скульптурою на постаменті' },
+  sala: { pl: 'Malowana kompozycja: pomarańczowy łuk, zielone drzwi i żółty pas na turkusowym tle', en: 'Painted composition: an orange arch, a green door and a yellow strip on teal', uk: 'Живописна композиція: помаранчева арка, зелені двері та жовта смуга на бірюзовому тлі' },
   poprzednia: { pl: 'Poprzednia', en: 'Previous', uk: 'Попередня' },
   nastepna: { pl: 'Następna', en: 'Next', uk: 'Наступна' },
   zamknij: { pl: 'Zamknij', en: 'Close', uk: 'Закрити' },
@@ -35,6 +35,7 @@ export const teksty = {
   brak: { pl: 'do uzupełnienia', en: 'to be added', uk: 'буде додано' },
   uwaga: { pl: 'Uwaga', en: 'Note', uk: 'Примітка' },
   uwagaZastepcza: { pl: 'Grafika zastępcza, nie jest to praca z kolekcji.', en: 'Placeholder image, not a work from the collection.', uk: 'Тимчасове зображення, це не робота з колекції.' },
+  qr: { pl: 'Kod QR prowadzący do tej strony', en: 'QR code leading to this website', uk: 'QR-код, що веде на цей сайт' },
   mailPrzyklad: { pl: 'Adres przykładowy, do podmiany.', en: 'Sample address, to be replaced.', uk: 'Адреса для прикладу, буде замінена.' },
 };
 
