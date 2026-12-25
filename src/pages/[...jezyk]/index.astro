@@ -1,0 +1,9 @@
+---
+import Baza from '../../layouts/Baza.astro';
+import { sciezkiJezykow, teksty, t, adres, strona } from '../../data/jezyki.js';
+export const getStaticPaths = sciezkiJezykow;
+const { jezyk } = Astro.props;
+---
+<Baza jezyk={jezyk}>
+  <section class="start"><a href={strona(jezyk, 'obrazy')} aria-label={t(teksty.wejdz, jezyk)}><img src={adres('img/home.jpg')} width="1800" height="1350" alt={t(teksty.sala, jezyk)} /></a></section>
+</Baza>

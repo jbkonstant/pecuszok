@@ -1,0 +1,12 @@
+---
+import Baza from '../../layouts/Baza.astro';
+import { sciezkiJezykow, teksty, t } from '../../data/jezyki.js';
+export const getStaticPaths = sciezkiJezykow;
+const { jezyk } = Astro.props;
+const tytul = t(teksty.kontakt, jezyk), mail = 'kontakt@example.com';
+---
+<Baza jezyk={jezyk} tytul={tytul} slug="kontakt">
+  <section class="fold text"><h2>{tytul}</h2><a class="big" href={`mailto:${mail}`}>{mail}</a>
+    {mail.endsWith('example.com') && <p style="margin-top:12px;color:var(--mute)">{t(teksty.mailPrzyklad, jezyk)}</p>}
+  </section>
+</Baza>

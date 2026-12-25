@@ -1,0 +1,49 @@
+# Kolekcja Pawła Pecuszoka
+
+Minimalistyczna strona kolekcji sztuki: obrazy, rzeźby i obiekty. Zbudowana w Astro.
+
+## Prawa autorskie
+
+Wszystkie prawa zastrzeżone. Publiczny kod nie oznacza zgody na użycie, kopiowanie ani publikację zdjęć i tekstów. Obecne grafiki są zastępcze i nie są pracami wymienionych artystów.
+
+## Uruchomienie na komputerze
+
+```
+npm install
+npm run dev
+```
+
+## Podmiana prac
+
+1. Wstaw zdjęcie do `public/img/` (JPG, dłuższy bok około 1600 px).
+2. W `src/data/prace.js` popraw wpis: `plik`, `tytul`, `autor`, `technika`, `rok`, `wymiary`, `pochodzenie`, `wystawy`, `alt`.
+3. Dopisz `zastepcza: false`. Gdy żadna praca nie będzie zastępcza, dopisek zniknie ze strony.
+
+E-mail jest w `src/pages/[...jezyk]/kontakt.astro`, biogram i wystawy w `src/pages/[...jezyk]/o-kolekcji.astro`.
+
+## Języki
+
+Polski jest pod głównym adresem, angielski pod `/en/`, ukraiński pod `/uk/`. Napisy interfejsu są w `src/data/jezyki.js`, a teksty prac w `src/data/prace.js`. Gdy brakuje tłumaczenia, strona pokazuje polską wersję.
+
+## Publikacja na GitHub Pages
+
+1. Utwórz repozytorium `pecuszok` i wyślij do niego te pliki (gałąź `main`).
+2. Settings, Pages, Source: wybierz **GitHub Actions**.
+3. Po kilku minutach strona działa pod adresem `https://jbkonstant.github.io/pecuszok/`.
+
+## Własna domena
+
+1. Settings, Pages, Custom domain: wpisz domenę i zapisz. Zrób to przed zmianą DNS.
+2. U sprzedawcy domeny dodaj rekordy:
+
+| Typ | Nazwa | Wartość |
+|---|---|---|
+| A | @ | 185.199.108.153 |
+| A | @ | 185.199.109.153 |
+| A | @ | 185.199.110.153 |
+| A | @ | 185.199.111.153 |
+| CNAME | www | jbkonstant.github.io |
+
+3. Gdy domena się potwierdzi (do 24 godzin), włącz Enforce HTTPS i uruchom ponownie zadanie Strona w zakładce Actions.
+
+Plik CNAME nie jest potrzebny, bo stronę buduje GitHub Actions.

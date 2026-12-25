@@ -1,0 +1,28 @@
+---
+import Baza from '../../layouts/Baza.astro';
+import { sciezkiJezykow, teksty, t } from '../../data/jezyki.js';
+export const getStaticPaths = sciezkiJezykow;
+const { jezyk } = Astro.props;
+const tytul = t(teksty.oKolekcji, jezyk);
+const akapity = t({
+  pl: ['Paweł Pecuszok, ur. 1979 w Gorlicach. Śpiewak, tenor, absolwent Uniwersytetu Muzycznego Fryderyka Chopina. Jako Tobiasz Kenio maluje i wystawia, a obok własnych płócien zbiera prace innych artystów.',
+    'Każda praca ma własną kartę: autor, technika, wymiary, pochodzenie i wystawy.'],
+  en: ['Paweł Pecuszok was born in Gorlice, Poland, in 1979. A tenor, he graduated from the Fryderyk Chopin University of Music in Warsaw. As Tobiasz Kenio he paints and exhibits, and alongside his own canvases he collects work by other artists.',
+    'Every work has its own record: artist, medium, dimensions, provenance and exhibitions.'],
+  uk: ['Paweł Pecuszok народився 1979 року в Горлицях, Польща. Співак, тенор, випускник Музичного університету Фридерика Шопена у Варшаві. Як Tobiasz Kenio він малює та виставляється, а поруч із власними полотнами збирає роботи інших художників.',
+    'Кожна робота має власну картку: автор, техніка, розміри, походження та виставки.'],
+}, jezyk);
+const zb = { pl: 'wystawa zbiorowa', en: 'group exhibition', uk: 'групова виставка' }, ind = { pl: 'wystawa indywidualna', en: 'solo exhibition', uk: 'персональна виставка' };
+const wystawy = [
+  ['2019', 'Bez ram / Unframed', { pl: 'Muzeum Podlaskie, Białystok', en: 'Podlaskie Museum, Białystok', uk: 'Підляський музей, Білосток' }, zb],
+  ['2019', 'Les Souffleurs', { pl: 'Paryż', en: 'Paris', uk: 'Париж' }, zb],
+  ['2019', 'Dwie sekundy przerwy', { pl: 'Białystok, Turośń Kościelna, Warszawa', en: 'Białystok, Turośń Kościelna, Warsaw', uk: 'Білосток, Turośń Kościelna, Варшава' }, ind],
+  ['2017–2018', 'Przyjazna otchłań, czyli obliwionizm Tobiasza Kenio', { pl: 'Białystok', en: 'Białystok', uk: 'Білосток' }, ind],
+];
+---
+<Baza jezyk={jezyk} tytul={tytul} slug="o-kolekcji">
+  <section class="fold text"><h2>{tytul}</h2>
+    {akapity.map((a) => <p>{a}</p>)}
+    <dl>{wystawy.map(([rok, nazwa, miejsce, rodzaj]) => <><dt>{rok}</dt><dd>{nazwa}<small>{t(miejsce, jezyk)}, {t(rodzaj, jezyk)}</small></dd></>)}</dl>
+  </section>
+</Baza>

@@ -1,0 +1,23 @@
+---
+import Baza from '../../layouts/Baza.astro';
+import Podglad from '../../components/Podglad.astro';
+import { foldery } from '../../data/prace.js';
+import { sciezkiJezykow, teksty, t, adres } from '../../data/jezyki.js';
+export const getStaticPaths = () => sciezkiJezykow().flatMap(({ params, props }) => foldery.map((f) => ({ params: { ...params, folder: f.slug }, props: { ...props, folder: f } })));
+const { jezyk, folder } = Astro.props;
+const T = (k) => t(teksty[k], jezyk);
+const tytul = t(folder.tytul, jezyk), opis = t(folder.opis, jezyk);
+const karta = (p) => JSON.stringify({ tytul: t(p.tytul, jezyk), pola: [
+  ...['autor', 'technika', 'rok', 'wymiary', 'pochodzenie', 'wystawy'].map((k) => [T(k), t(p[k], jezyk) || T('brak')]),
+  ...(p.zastepcza ? [[T('uwaga'), T('uwagaZastepcza')]] : []),
+] });
+---
+<Baza jezyk={jezyk} tytul={tytul} opis={opis} slug={folder.slug}>
+  <section class="fold">
+    <div class="top"><h2>{tytul}</h2>{opis && <p>{opis}</p>}</div>
+    <div class="strip">
+      {folder.prace.map((p) => <button data-praca={karta(p)}><img src={adres('img/' + p.plik)} alt={t(p.alt, jezyk)} /><span>{t(p.tytul, jezyk)}</span></button>)}<i></i>
+    </div>
+  </section>
+  <Podglad jezyk={jezyk} />
+</Baza>

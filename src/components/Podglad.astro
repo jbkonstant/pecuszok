@@ -1,0 +1,33 @@
+---
+import { teksty, t } from '../data/jezyki.js';
+const T = (k) => t(teksty[k], Astro.props.jezyk);
+---
+<dialog id="dlg" aria-labelledby="dt"><div class="view" id="view"><button id="zoom" aria-label={T('powieksz')}><img id="dimg" alt="" /></button></div>
+<div class="info"><div class="bar"><button id="dprev">{T('poprzednia')}</button><button id="dnext">{T('nastepna')}</button><button id="dclose" autofocus>{T('zamknij')}</button></div><h2 id="dt"></h2><dl id="dd"></dl></div></dialog>
+
+<script>
+const $ = (i) => document.getElementById(i);
+const prace = [...document.querySelectorAll('[data-praca]')];
+const dlg = $('dlg'), view = $('view');
+let at = 0;
+const show = (i) => {
+  at = (i + prace.length) % prace.length;
+  const p = JSON.parse(prace[at].dataset.praca), img = prace[at].querySelector('img');
+  $('dimg').src = img.src; $('dimg').alt = img.alt; $('dt').textContent = p.tytul;
+  view.classList.remove('zoom');
+  $('dd').replaceChildren(...p.pola.flatMap(([a, b]) => ['dt', 'dd'].map((t, k) => Object.assign(document.createElement(t), { textContent: k ? b : a }))));
+};
+prace.forEach((b, i) => b.addEventListener('click', () => { show(i); dlg.showModal(); }));
+$('dprev').onclick = () => show(at - 1);
+$('dnext').onclick = () => show(at + 1);
+$('dclose').onclick = () => dlg.close();
+$('zoom').onclick = (e) => {
+  const r = $('dimg').getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  if (view.classList.toggle('zoom') && e.detail) { view.scrollLeft = x * view.scrollWidth - view.clientWidth / 2; view.scrollTop = y * view.scrollHeight - view.clientHeight / 2; }
+};
+dlg.addEventListener('keydown', (e) => {
+  if (view.classList.contains('zoom')) return;
+  if (e.key === 'ArrowLeft') show(at - 1);
+  if (e.key === 'ArrowRight') show(at + 1);
+});
+</script>
