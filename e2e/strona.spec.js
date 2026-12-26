@@ -87,9 +87,17 @@ test('galeria: przewijanie otwiera drzwi, a powrót na górę przywraca wizytów
   await page.mouse.move(150, 400);
   for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 200);
   await expect(page.locator('body')).toHaveClass(/wsrodku/, { timeout: 60_000 });
-  await expect(page.locator('.m')).toBeVisible();
+  await expect(page.locator('.m')).toBeInViewport({ ratio: 1 });
   await page.evaluate(() => scrollTo(0, 0));
   await expect(page.locator('body')).not.toHaveClass(/wsrodku/, { timeout: 60_000 });
+});
+
+test('po zatrzymaniu galeria wraca do pełnej ostrości', async ({ page }) => {
+  await galeria(page);
+  await page.mouse.move(150, 400);
+  for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 250); await page.waitForTimeout(80); }
+  await expect(page.locator('body')).toHaveClass(/wsrodku/, { timeout: 60_000 });
+  await expect.poll(() => page.locator('#spacer canvas').evaluate((c) => c.width / c.clientWidth / Math.min(devicePixelRatio, 2)), { timeout: 60_000 }).toBeCloseTo(1, 2);
 });
 
 podstawa.describe('spacer bez animacji', () => {
@@ -127,6 +135,7 @@ podstawa.describe('spacer bez animacji', () => {
     await galeria(page);
     await przewinDo(page, 0.3);
     await expect(page.locator('body')).toHaveClass(/wsrodku/);
+    await expect(page.locator('.m')).toBeInViewport({ ratio: 1 });
     await page.locator('.m').click();
     for (const a of await page.locator('nav a, .lang a').all()) await expect(a).toBeInViewport({ ratio: 1 });
     await page.getByRole('link', { name: t(teksty.kontakt, 'pl'), exact: true }).click();

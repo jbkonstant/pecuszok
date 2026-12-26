@@ -22,30 +22,48 @@ const ODCIEN = { s1: [4.6, 3.1, 1.7], s3: [2.6, 2.2, 1.8], o3: [2, 1.8, 1.5], o5
 
 async function start() {
   const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  let ostrosc = Math.min(devicePixelRatio, 2); r.setPixelRatio(ostrosc);
+  const pelna = Math.min(devicePixelRatio, 2); let wRuchu = pelna; r.setPixelRatio(pelna);
   const scena = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(45, 1, 0.05, 60);
-  const tex = new THREE.TextureLoader(), glb = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const glb = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // Telefon dostaje tekstury w połowie rozdzielczości
   const m = Math.min(screen.width, screen.height) < 700 || r.capabilities.maxTextureSize < 4096 ? '-m' : '';
   const kolor = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   let brudne = true, gora = 0;
 
-  const [dane, swiatlo, sciana, tynk, lastryko] = await Promise.all([fetch(baza + '3d/hall.json').then((o) => o.json()), tex.loadAsync(baza + `3d/hall${m}.webp`).then(kolor), tex.loadAsync(baza + `3d/wejscie${m}.webp`).then(kolor), tex.loadAsync(baza + '3d/tynk.webp'), tex.loadAsync(baza + '3d/lastryko.webp').then(kolor)]);
-  for (const t of [tynk, lastryko]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+  // Obrazy dekodują się poza głównym wątkiem i trafiają do karty graficznej, zanim będą potrzebne, więc nie szarpią przewijania
+  const starySafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent) && !(navigator.userAgent.match(/Version\/(\d+)/)?.[1] >= 17);
+  const wczytaj = async (url, { barwa = true, odwroc = true, powtarzaj = false } = {}) => {
+    let t;
+    if (starySafari) { t = await new THREE.TextureLoader().loadAsync(url); t.flipY = odwroc; }
+    else {
+      const o = await fetch(url); if (!o.ok) throw new Error(`${o.status} ${url}`);
+      t = new THREE.Texture(await createImageBitmap(await o.blob(), { imageOrientation: odwroc ? 'flipY' : 'from-image', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false;
+    }
+    if (barwa) kolor(t); if (powtarzaj) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+    t.needsUpdate = true; r.initTexture(t); return t;
+  };
+  const wolnaChwila = () => new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 1500 }) : setTimeout(ok, 60)));
+
+  const [dane, swiatlo, sciana, tynk, lastryko] = await Promise.all([fetch(baza + '3d/hall.json').then((o) => o.json()), wczytaj(`${baza}3d/hall${m}.webp`), wczytaj(`${baza}3d/wejscie${m}.webp`), wczytaj(baza + '3d/tynk.webp', { barwa: false, powtarzaj: true }), wczytaj(baza + '3d/lastryko.webp', { powtarzaj: true })]);
 
   // Sale i świetliki
-  const geo = new THREE.BufferGeometry(), n = dane.p.length / 12;
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(dane.p, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(dane.u, 2));
-  geo.setIndex(Array.from({ length: n }, (_, i) => [0, 1, 2, 0, 2, 3].map((k) => i * 4 + k)).flat());
-  const sale = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: swiatlo, side: THREE.DoubleSide, dithering: true }));
+  // Każda sala osobno: bliższe rysują się pierwsze i zasłaniają dalsze, zanim te zdążą kosztować
+  const tynkowane = new THREE.MeshBasicMaterial({ map: swiatlo, side: THREE.DoubleSide, dithering: true }), sale = [];
+  const GRANICE = [11.25, 20.25, 32.25, 99], ktora = Array.from({ length: dane.p.length / 12 }, (_, i) => { const g = -(dane.p[i * 12 + 2] + dane.p[i * 12 + 5] + dane.p[i * 12 + 8] + dane.p[i * 12 + 11]) / 4; return GRANICE.findIndex((x) => g < x); });
+  GRANICE.forEach((_, nr) => {
+    const q = ktora.flatMap((k, i) => (k === nr ? [i] : [])), geo = new THREE.BufferGeometry(), srodek = -[4, 15.75, 26.25, 36.75][nr];
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(q.flatMap((i) => dane.p.slice(i * 12, i * 12 + 12).map((v, k) => (k % 3 === 2 ? v - srodek : v))), 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(q.flatMap((i) => dane.u.slice(i * 8, i * 8 + 8)), 2));
+    geo.setIndex(q.flatMap((_, i) => [0, 1, 2, 0, 2, 3].map((k) => i * 4 + k)));
+    const o = new THREE.Mesh(geo, tynkowane); o.position.z = srodek; sale.push(o);
+  });
   // Drobna faktura tynku, liczona z położenia w metrach
-  sale.material.onBeforeCompile = (s) => {
+  tynkowane.onBeforeCompile = (s) => {
     s.uniforms.tynk = { value: tynk };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = position;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = (modelMatrix * vec4(position, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vM; uniform sampler2D tynk;').replace('#include <map_fragment>', '#include <map_fragment>\nif (vM.y < 4.59) diffuseColor.rgb *= texture2D(tynk, vec2(vM.x + vM.z, vM.y) / 1.7).r / .8;');
   };
-  scena.add(sale);
+  scena.add(...sale);
   for (const [a, b] of [[-1.6, 9.6], [21.9, 30.6], [33.9, 39.6]]) {
     const niebo = new THREE.Mesh(new THREE.PlaneGeometry(3, b - a), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5.3, 5.8) }));
     niebo.rotation.x = Math.PI / 2; niebo.position.set(0, 5.04, -(a + b) / 2); scena.add(niebo);
@@ -69,7 +87,7 @@ async function start() {
 
   // Podłoga: wypalone światło i lastryko i odbicie sal, rozmyte przez poziomy mipmapy
   const f = dane.podloga, v2 = (i) => ({ value: new THREE.Vector2(f[i], f[i + 1]) });
-  const podloga = new Reflector(new THREE.PlaneGeometry(9, 53), { textureWidth: m ? 512 : 1024, textureHeight: m ? 512 : 1024, multisample: 0, clipBias: 0.002, shader: {
+  const podloga = new Reflector(new THREE.PlaneGeometry(9, 53), { textureWidth: m ? 256 : 512, textureHeight: m ? 256 : 512, multisample: 4, clipBias: 0.002, shader: {
     name: 'Podloga',
     uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, mapa: { value: null }, wzor: { value: null }, a: v2(0), b: v2(2), d: v2(6) },
     vertexShader: `uniform mat4 textureMatrix; varying vec4 vR; varying vec2 vU; varying vec3 vP;
@@ -79,7 +97,7 @@ async function start() {
         vec3 baza=texture2D(mapa,a+(b-a)*vU.x+(d-a)*clamp((vU.y*53.-9.)/44.,.002,.998)).rgb; // przed wejściem brzegowy kolor
         baza*=texture2D(wzor,vP.xz/2.2).rgb/vec3(.57,.517,.464);
         vec2 u=vR.xy/vR.w; vec3 o=vec3(0.);
-        for(int i=0;i<5;i++){ float f=float(i)-2.; o+=textureLod(tDiffuse,u+vec2(0.,f*.0032),1.6+abs(f)*.5).rgb*(1.-abs(f)*.22); }
+        for(int i=0;i<5;i++){ float f=float(i)-2.; o+=textureLod(tDiffuse,u+vec2(0.,f*.0032),0.6+abs(f)*.5).rgb*(1.-abs(f)*.22); }
         o/=3.68;
         float kat=1.-abs(normalize(cameraPosition-vP).y); float fr=.05+.62*pow(kat,4.5);
         gl_FragColor=vec4(baza*(1.-fr)+min(o,vec3(1.6))*fr,1.);
@@ -87,7 +105,8 @@ async function start() {
       }` } });
   podloga.material.uniforms.mapa.value = swiatlo; podloga.material.uniforms.wzor.value = lastryko; // poza szablonem, bo Reflector klonuje uniformy razem z teksturą
   Object.assign(podloga.getRenderTarget().texture, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-  podloga.rotation.x = -Math.PI / 2; podloga.position.set(0, 0, -14.5); scena.add(podloga);
+  podloga.rotation.x = -Math.PI / 2; kamera.layers.enable(1); // warstwa 1: drobiazgi, których nie widać w rozmytym odbiciu
+  podloga.position.set(0, 0, -14.5); scena.add(podloga);
 
   // Wejście: malowana ściana z wizytówki, zielone pole to drzwi. Wymiary w metrach, ściana na z = 3.
   const PRZOD = 3, LEWA = -1.34, PRAWA = 1.34, gorna = (x) => -1.98 + Math.sqrt(5.41 ** 2 - (x - 2.17) ** 2);
@@ -102,8 +121,11 @@ async function start() {
 
   const klucz = new THREE.DirectionalLight(0xfff0dc, 2.2); klucz.position.set(-0.35, 1, 0.75); scena.add(klucz); // tylko dla brył, sale mają światło wypalone
 
+  // Wszystko, co stoi za drzwiami
+  const wSrodku = [...sale, podloga, osprzet], naglowek = $('header'); let zamkniete = null, wstep = null;
+
   const cele = [], przystanki = [];
-  const zaladuj = (m, b, gotowe) => tex.load(b.dataset.src, (t) => { m.map = kolor(t); m.color.setScalar(1); m.needsUpdate = true; gotowe(t.image.width / t.image.height); brudne = true; });
+  const zaladuj = (m, b, gotowe) => wczytaj(b.dataset.src).then((t) => { m.map = t; m.color.setScalar(1); m.needsUpdate = true; gotowe(t.image.width / t.image.height); brudne = true; }).catch((e) => console.warn('Brak zdjęcia pracy:', e));
 
   // Płótno w ramie pływającej, cień liczony dokładnie z rozmiaru, obok podpis jak w muzeum
   const listwa = (kolory) => ['b', 'b', 'g', 'd', 'p', 'b'].map((k) => new THREE.MeshBasicMaterial({ color: kolory[k] }));
@@ -124,8 +146,8 @@ async function start() {
     // Światło reflektora pada z góry, więc dół płótna jest odrobinę ciemniejszy
     front.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\ndiffuseColor.rgb *= mix(.80, 1.03, smoothstep(-.1, .95, vMapUv.y)) * (1. - .10 * pow(abs(vMapUv.x - .5) * 2., 3.));\n#endif'); };
     const ramy = Array.from({ length: 4 }, () => new THREE.Mesh(klocek, ciemno ? CZERN : DAB)), podpisObrazu = plakietka(b);
-    cien.position.z = 0.004; cien.frustumCulled = false; cien.material.uniforms.moc.value = ciemno ? 1.5 : 1;
-    gr.add(cien, tlo, plotno, ...ramy, podpisObrazu); gr.position.set(x, 1.62, -g); gr.rotation.y = obrot; scena.add(gr); plotno.userData.b = b; cele.push(plotno);
+    cien.layers.set(1); podpisObrazu.layers.set(1); cien.position.z = 0.004; cien.frustumCulled = false; cien.material.uniforms.moc.value = ciemno ? 1.5 : 1;
+    gr.add(cien, tlo, plotno, ...ramy, podpisObrazu); gr.position.set(x, 1.62, -g); gr.rotation.y = obrot; scena.add(gr); wSrodku.push(gr); plotno.userData.b = b; cele.push(plotno);
     zaladuj(front, b, (p) => {
       const w = Math.min(maxW, maxS / p), s = w * p, R = 0.022, L = 0.012, z = 0.03;
       plotno.scale.set(s, w, 0.045); plotno.position.z = z; tlo.scale.set(s + 2 * L, w + 2 * L, 0.02); tlo.position.z = 0.014;
@@ -138,22 +160,27 @@ async function start() {
   if (z('obrazy')[0]) powies(z('obrazy')[0], 0, KONIEC, 0, 3.5, 2.6);
 
   // Bryły na postumentach; praca bez modelu staje tam jako zdjęcie
-  const postaw = (b, [x, g, y, obrot]) => {
-    const dodaj = (o) => { o.position.set(x, y, -g); o.rotation.y = obrot; scena.add(o); o.traverse((m) => { if (m.isMesh) { m.userData.b = b; cele.push(m); } }); brudne = true; };
+  const postaw = async (b, [x, g, y, obrot]) => {
+    await wolnaChwila();
+    const dodaj = (o) => {
+      o.position.set(x, y, -g); o.rotation.y = obrot; o.updateMatrixWorld(true);
+      // Kliknięcia sprawdza prostopadłościan, nie dziesiątki tysięcy trójkątów
+      const b3 = new THREE.Box3().setFromObject(o), pole = new THREE.Mesh(new THREE.BoxGeometry(...b3.getSize(new THREE.Vector3()).toArray()), farba); b3.getCenter(pole.position); pole.visible = false; pole.userData.b = b; cele.push(pole);
+      scena.add(pole); r.compileAsync(o, kamera, scena).then(() => { scena.add(o); if (zamkniete !== null) o.visible = !zamkniete; wSrodku.push(o); brudne = true; });
+    };
     const model = b.dataset.model, env = otoczenie(x, y + 0.4, g);
     if (!model) { const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), m); zaladuj(m, b, (p) => o.scale.set(0.9 * p, 0.9, 1)); return dodaj(o); }
-    if (model === 'o6') return tex.load(baza + '3d/tkanina.webp', (t) => {
+    if (model === 'o6') return wczytaj(baza + '3d/tkanina.webp').then((t) => {
       const plat = new THREE.PlaneGeometry(1.1, 1.65, 60, 1), p = plat.attributes.position;
       for (let i = 0; i < p.count; i++) p.setZ(i, 0.05 + 0.02 * Math.sin(p.getX(i) * 16) * (p.getY(i) < 0 ? 1 : 0.35));
       plat.translate(0, 0.83, 0); plat.computeVertexNormals();
       const gr = new THREE.Group(), drazek = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.24, 12), new THREE.MeshStandardMaterial({ color: 0x5b3a22, roughness: 0.6, envMap: env }));
       drazek.rotation.z = Math.PI / 2; drazek.position.set(0, 1.66, 0.05);
-      gr.add(new THREE.Mesh(plat, new THREE.MeshStandardMaterial({ map: kolor(t), roughness: 1, side: THREE.DoubleSide, envMap: env, envMapIntensity: 1.3 })), drazek); dodaj(gr);
+      gr.add(new THREE.Mesh(plat, new THREE.MeshStandardMaterial({ map: t, roughness: 1, side: THREE.DoubleSide, envMap: env, envMapIntensity: 1.3 })), drazek); dodaj(gr);
     });
-    glb.load(`${baza}3d/${model}.glb`, ({ scene: o }) => {
+    const plik = (n, barwa) => model !== 'o2' && wczytaj(`${baza}3d/${model}-${n}.webp`, { barwa, odwroc: false });
+    return Promise.all([glb.loadAsync(`${baza}3d/${model}.glb`), plik('k', true), plik('n', false)]).then(([{ scene: o }, k, nm]) => {
       let szkla = 0;
-      const k = model !== 'o2' && kolor(tex.load(`${baza}3d/${model}-k.webp`, () => (brudne = true))), nm = k && tex.load(`${baza}3d/${model}-n.webp`, () => (brudne = true));
-      if (k) k.flipY = nm.flipY = false;
       o.traverse((q) => {
         if (!q.isMesh) return;
         const t = q.material;
@@ -165,8 +192,9 @@ async function start() {
       dodaj(o);
     });
   };
-  z('rzezby').slice(0, 4).forEach((b, i) => postaw(b, RZEZBY[i]));
-  z('obiekty').slice(0, 6).forEach((b, i) => postaw(b, OBIEKTY[i]));
+  // Po kolei, w wolnych chwilach, żeby wczytywanie nie zatrzymywało strony
+  const bryly = [...z('rzezby').slice(0, 4).map((b, i) => [b, RZEZBY[i]]), ...z('obiekty').slice(0, 6).map((b, i) => [b, OBIEKTY[i]])];
+  const ustawBryly = async () => { for (const [b, gdzie] of bryly) await postaw(b, gdzie).catch((e) => console.warn('Brak modelu:', e)); };
 
   // Trasa: p pozycja, c punkt patrzenia, b praca, w długość odcinka
   const V = (x, y, g) => new THREE.Vector3(x, y, -g);
@@ -200,39 +228,48 @@ async function start() {
   const cel = () => { const o = sekcja.getBoundingClientRect(); return Math.min(1, Math.max(0, (gora - o.top) / (o.height - ekran.offsetHeight))); };
   // Zwalnia przy każdej pracy i przyspiesza między nimi
   const naTrasie = (t) => { let i = 1; while (i < trasa.length - 1 && t > trasa[i].t) i++; const a = trasa[i - 1], b = trasa[i], k = (t - a.t) / (b.t - a.t); return { u: (i - 1 + k * k * (3 - 2 * k)) / (trasa.length - 1), blisko: k < 0.5 ? a : b }; };
-  // Gdy ruch się zacina, obniża rozdzielczość, aż sprzęt nadąży
-  let ostatnia = 0, wolne = 0;
-  const dopasuj = (czas) => {
-    const dt = czas - ostatnia; ostatnia = czas; if (!(dt > 0 && dt < 250)) return;
-    wolne = Math.max(0, wolne + (dt > 26 ? 1 : -0.5));
-    if (wolne > 10 && ostrosc > 0.6) { ostrosc = Math.max(0.6, ostrosc * 0.8); wolne = 0; r.setPixelRatio(ostrosc); mierz(); }
-  };
-  const klatka = (czas) => {
+  // W spoczynku zawsze pełna ostrość. Gdy sprzęt nie nadąża, obniża ją tylko na czas przewijania
+  let ostatnia = 0, wolne = 0, jedzie = false, stoiOd = 0;
+  const ostrosc = (x) => { if (r.getPixelRatio() !== x) r.setPixelRatio(x); };
+  const klatka = (czas = performance.now()) => {
+    const dt = czas - ostatnia; ostatnia = czas;
     const d = cel() - postep, mx = mysz.x - mm.x, my = mysz.y - mm.y;
+    if (Math.abs(d) > 2e-4) { stoiOd = czas; if (!jedzie) { jedzie = true; ostrosc(wRuchu); } } else if (jedzie && czas - stoiOd > 160) { jedzie = false; ostrosc(pelna); brudne = true; }
     if (!widac || (!brudne && Math.abs(d) < 1e-5 && Math.abs(mx) + Math.abs(my) < 1e-3)) return;
-    dopasuj(czas); brudne = false; postep += spokoj ? d : d * 0.085; mm.x += mx * 0.06; mm.y += my * 0.06;
+    if (jedzie && dt > 0 && dt < 250) { wolne = Math.max(0, wolne + (dt > 26 ? 1 : -0.5)); if (wolne > 8 && wRuchu > 0.75) { wRuchu = Math.max(0.75, wRuchu * 0.8); wolne = 0; ostrosc(wRuchu); } }
+    // Tempo liczone z czasu, nie z liczby klatek: ruch wygląda tak samo na każdym sprzęcie
+    const k = Math.max(0, Math.min(dt, 100)) / 1000, za = (tau) => 1 - Math.exp(-k / tau);
+    brudne = false; postep += spokoj ? d : d * za(0.19); mm.x += mx * za(0.27); mm.y += my * za(0.27);
     const { u, blisko } = naTrasie(postep); kp.getPoint(u, kamera.position); kc.getPoint(u, c);
     kamera.position.y += mm.y * 0.04; kamera.lookAt(c);
     const wejscie = Math.min(1, postep / trasa[1].t), otwarcie = Math.min(1, Math.max(0, (wejscie - 0.12) / 0.8));
     zawias.rotation.y = -1.85 * otwarcie * otwarcie * (3 - 2 * otwarcie);
-    document.body.style.setProperty('--wstep', Math.max(0, 1 - wejscie * 2.6)); podloga.visible = wejscie > 0.01; // na wizytówce podłogi nie widać
+    const w = Math.max(0, 1 - wejscie * 2.6); if (w !== wstep) naglowek.style.setProperty('--wstep', wstep = w);
+    // Za zamkniętymi drzwiami nic nie widać, więc nic tam nie rysujemy
+    if ((otwarcie === 0) !== zamkniete) { zamkniete = otwarcie === 0; wSrodku.forEach((o) => (o.visible = !zamkniete)); }
     document.body.classList.toggle('wsrodku', wejscie > 0.39);
     kamera.rotateY(-mm.x * 0.035); r.render(scena, kamera);
     if (blisko !== teraz) { teraz = blisko; podpis.textContent = blisko.b ? blisko.b.dataset.podpis : sekcja.dataset.przewin; podpis.hidden = !blisko.b && blisko !== trasa[0]; podpis.disabled = !blisko.b; }
   };
   podpis.onclick = () => teraz.b?.click();
-  r.setAnimationLoop(klatka);
   new IntersectionObserver(([o]) => { widac = o.isIntersecting; brudne = true; }).observe(sekcja);
   // Do testów: window.spacer(0..1) ustawia kamerę bez czekania
   window.spacer = (t) => { scrollTo(0, sekcja.offsetTop - gora + t * (sekcja.offsetHeight - ekran.offsetHeight)); postep = cel(); brudne = true; klatka(); };
 
   const promien = new THREE.Raycaster(), traf = (e) => {
     const o = el.getBoundingClientRect(); promien.setFromCamera(new THREE.Vector2((e.clientX - o.left) / o.width * 2 - 1, 1 - (e.clientY - o.top) / o.height * 2), kamera);
-    return promien.intersectObjects([...cele, sale, murBryla, skrzydlo], false)[0]?.object.userData.b;
+    return promien.intersectObjects([...cele, ...sale, murBryla, skrzydlo], false)[0]?.object.userData.b;
   };
-  el.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; if (!spokoj) { mysz.x = e.offsetX / el.clientWidth * 2 - 1; mysz.y = 1 - e.offsetY / el.clientHeight * 2; } el.style.cursor = traf(e) ? 'pointer' : ''; });
+  el.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; if (!spokoj) { mysz.x = e.offsetX / el.clientWidth * 2 - 1; mysz.y = 1 - e.offsetY / el.clientHeight * 2; } ruchMyszy = e; });
   el.addEventListener('click', (e) => traf(e)?.click());
+  // Kursor sprawdzany najwyżej raz na klatkę i tylko, gdy kamera stoi
+  let ruchMyszy = null;
+  r.setAnimationLoop((czas) => { klatka(czas); if (ruchMyszy && !jedzie) { el.style.cursor = traf(ruchMyszy) ? 'pointer' : ''; ruchMyszy = null; } });
+
+  // Shadery kompilują się w tle; do tego czasu widać tę samą kompozycję jako obraz
+  await r.compileAsync(scena, kamera); klatka();
   sekcja.classList.add('gotowe');
+  ustawBryly();
 }
 
 // Bez WebGL zostaje zdjęcie sali z linkiem do obrazów

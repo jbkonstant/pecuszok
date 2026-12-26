@@ -51,7 +51,7 @@ dialog[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,360px
 [hidden]{display:none!important}
 #podpis{position:absolute;z-index:1;left:var(--g);bottom:var(--g);padding:0 18px;background:var(--ink);color:#fff;font-weight:600;line-height:44px}#podpis:not(:disabled):hover{text-decoration:underline;text-underline-offset:5px}#podpis:disabled{cursor:default}
 .home:not(.wsrodku) #podpis{left:auto;right:var(--g)}
-.wsrodku header{visibility:hidden}.wsrodku .m{display:block}
+.wsrodku header{visibility:hidden}.wsrodku .m{display:block;position:fixed}
 .wsrodku.menu header{position:fixed;visibility:visible;opacity:1;transform:none;width:min(420px,100vw);height:100dvh;background:var(--turkus) var(--farba) center/cover!important;padding:var(--g)}.wsrodku.menu h1{font-size:44px}
 #spis{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
