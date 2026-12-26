@@ -5,12 +5,16 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "e2e": "astro build && playwright test"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/onest": "^5.3.2",
     "astro": "^7.0.0",
     "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }

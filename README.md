@@ -13,6 +13,14 @@ npm install
 npm run dev
 ```
 
+## Testy e2e
+
+```
+npm run e2e
+```
+
+Playwright przechodzi stronę w Chrome w rozmiarze komputera i telefonu: podstrony, odnośniki, języki, karty prac, menu i spacer po galerii. Te same testy działają na GitHubie przed każdą publikacją. Gdy któryś nie przejdzie, na stronie zostaje poprzednia wersja.
+
 ## Podmiana prac
 
 1. Wstaw zdjęcie do `public/img/` (JPG, dłuższy bok około 1600 px).

@@ -27,6 +27,13 @@ jobs:
         env:
           SITE: ${{ steps.pages.outputs.origin }}
           BASE: ${{ steps.pages.outputs.base_path }}
+      # Nieudany test zatrzymuje publikację, na stronie zostaje poprzednia wersja
+      - run: npx playwright test
+        env:
+          BASE: ${{ steps.pages.outputs.base_path }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: testy, path: test-results, if-no-files-found: ignore }
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
       - id: wdrozenie
