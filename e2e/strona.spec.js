@@ -94,11 +94,23 @@ test('galeria: przewijanie otwiera drzwi, a powrót na górę przywraca wizytów
   await expect(page.locator('body')).not.toHaveClass(/wsrodku/, { timeout: 60_000 });
 });
 
-test('przycisk „Otwórz muzeum” sam wprowadza za drzwi', async ({ page }) => {
+test('przycisk „Wejdź” sam wprowadza za drzwi', async ({ page }) => {
   await galeria(page);
   await page.locator('.otworz').click();
   await expect(page.locator('body')).toHaveClass(/wsrodku/, { timeout: 60_000 });
   await expect(page.locator('#podpis')).toHaveText(t(teksty.zwiedzaj, 'pl'), { timeout: 60_000 });
+});
+
+test('malowana ściana wypełnia ekran od brzegu do brzegu, także w niskim i szerokim oknie', async ({ page }, info) => {
+  const okna = telefon(info) ? [[344, 882], [390, 844]] : [[1247, 527], [2560, 700], [1920, 1080]];
+  await galeria(page);
+  for (const [width, height] of okna) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() => { const c = document.querySelector('#spacer canvas'), g = c.getContext('webgl2'); spacer(0); const w = [];
+      for (const [x, y] of [[2, 2], [2, c.height - 3], [c.width - 3, 2], [c.width - 3, c.height - 3]]) { const p = new Uint8Array(4); g.readPixels(x, y, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); w.push(p[0] + p[1] + p[2] > 60); }
+      return Math.abs(c.clientWidth - innerWidth) < 20 && w.every(Boolean); }), { message: `${width}×${height}` }).toBe(true);
+    await expect(page.locator('.otworz')).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test('po zatrzymaniu galeria wraca do pełnej ostrości', async ({ page }) => {

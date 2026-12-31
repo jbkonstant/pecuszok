@@ -10,13 +10,11 @@ const T = (k) => t(teksty[k], jezyk);
 <Baza jezyk={jezyk}>
   <section id="spacer" data-baza={adres()} data-zwiedzaj={T('zwiedzaj')}>
     <div class="scena">
-      <a class="okladka" href={strona(jezyk, 'obrazy')} aria-label={T('wejdz')}><img src={adres('tlo/okladka.webp')} width="1794" height="965" alt={T('sala')} /></a>
+      <picture class="okladka"><source media="(max-aspect-ratio: 1/1)" srcset={adres('tlo/okladka-m.webp')} /><img src={adres('tlo/okladka.webp')} alt={T('sala')} /></picture>
       <div class="powitanie">
         <h1>Tobiasz<br /> Kenio</h1>
         <p class="kto">Paweł Pecuszok</p>
-        <p>{T('wstep')}</p>
-        <a class="otworz" href={strona(jezyk, 'obrazy')} data-wejdz>{T('otworz')}</a>
-        <p class="przewin">{T('przewin')}</p>
+        <div class="drzwi"><a class="otworz" href={strona(jezyk, 'obrazy')} data-wejdz aria-label={T('wejdzDoMuzeum')}>{T('otworz')}</a><p class="przewin">{T('przewin')}</p></div>
       </div>
       <button id="podpis" hidden></button>
       <div class="sale" role="group" aria-label={T('sale')}>{foldery.map((f) => <button>{t(f.tytul, jezyk)}</button>)}</div>

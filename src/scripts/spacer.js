@@ -33,7 +33,7 @@ async function start() {
 
   // Obrazy dekodują się poza głównym wątkiem i trafiają do karty graficznej, zanim będą potrzebne, więc nie szarpią przewijania
   const starySafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent) && !(navigator.userAgent.match(/Version\/(\d+)/)?.[1] >= 17);
-  const wczytaj = async (url, { barwa = true, odwroc = true, powtarzaj = false } = {}) => {
+  const wczytaj = async (url, { barwa = true, odwroc = true, powtarzaj = false, lustro = false } = {}) => {
     let t;
     if (starySafari) { t = await new THREE.TextureLoader().loadAsync(url); t.flipY = odwroc; }
     else {
@@ -41,13 +41,14 @@ async function start() {
       t = new THREE.Texture(await createImageBitmap(await o.blob(), { imageOrientation: odwroc ? 'flipY' : 'from-image', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false;
     }
     if (barwa) kolor(t); if (powtarzaj) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; }
+    if (lustro) t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
     t.needsUpdate = true; r.initTexture(t); return t;
   };
   // Czeka, aż przewijanie ustanie, chyba że bryła zaraz będzie potrzebna
   const postoj = async () => { while (jedzie && kamera.position.z > -14) await new Promise((ok) => setTimeout(ok, 120)); };
   const wolnaChwila = () => new Promise((ok) => (window.requestIdleCallback ? requestIdleCallback(ok, { timeout: 1500 }) : setTimeout(ok, 60)));
 
-  const [dane, swiatlo, sciana, tynk, lastryko] = await Promise.all([fetch(baza + '3d/hall.json').then((o) => o.json()), wczytaj(`${baza}3d/hall${m}.webp`), wczytaj(`${baza}3d/wejscie${m}.webp`), wczytaj(baza + '3d/tynk.webp', { barwa: false, powtarzaj: true }), wczytaj(baza + '3d/lastryko.webp', { powtarzaj: true })]);
+  const [dane, swiatlo, sciana, tynk, lastryko] = await Promise.all([fetch(baza + '3d/hall.json').then((o) => o.json()), wczytaj(`${baza}3d/hall${m}.webp`), wczytaj(`${baza}3d/wejscie${m}.webp`, { lustro: true }) /* ściana ciągnie się poza namalowane pole, także w bardzo szerokim oknie */, wczytaj(baza + '3d/tynk.webp', { barwa: false, powtarzaj: true }), wczytaj(baza + '3d/lastryko.webp', { powtarzaj: true })]);
 
   // Sale i świetliki
   // Każda sala osobno: bliższe rysują się pierwsze i zasłaniają dalsze, zanim te zdążą kosztować
@@ -123,7 +124,7 @@ async function start() {
   const obrys = [pole(LEWA)[0], ...luk, pole(PRAWA)[0]];
   const maluj = (g) => { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, (p.getX(i) + 9) / 12.2, p.getY(i) / 10.6); return g; };
   const farba = new THREE.MeshBasicMaterial({ map: sciana }), oscieze = new THREE.MeshBasicMaterial({ color: 0xc9480d }), kant = new THREE.MeshBasicMaterial({ color: 0x084a2f });
-  const mur = new THREE.Shape([[-9, -0.05], [3.2, -0.05], [3.2, 10.6], [-9, 10.6]].map((p) => new THREE.Vector2(...p))); mur.holes.push(new THREE.Path(obrys));
+  const mur = new THREE.Shape([[-16, -0.05], [3.2, -0.05], [3.2, 15], [-16, 15]].map((p) => new THREE.Vector2(...p))); mur.holes.push(new THREE.Path(obrys));
   const murBryla = new THREE.Mesh(maluj(new THREE.ExtrudeGeometry(mur, { depth: 0.3, bevelEnabled: false })), [farba, oscieze]); murBryla.position.z = PRZOD - 0.3; scena.add(murBryla);
   const zawias = new THREE.Group(), skrzydlo = new THREE.Mesh(maluj(new THREE.ExtrudeGeometry(new THREE.Shape(obrys), { depth: 0.07, bevelEnabled: false })), [farba, kant]);
   zawias.position.set(PRAWA, 0, PRZOD - 0.07); skrzydlo.position.x = -PRAWA; zawias.add(skrzydlo); scena.add(zawias);
@@ -131,7 +132,7 @@ async function start() {
   const klucz = new THREE.DirectionalLight(0xfff0dc, 2.2); klucz.position.set(-0.35, 1, 0.75); scena.add(klucz); // tylko dla brył, sale mają światło wypalone
 
   // Wszystko, co stoi za drzwiami
-  const wSrodku = [...sale, podloga, osprzet], naglowek = $('.powitanie'); let zamkniete = true, wstep = null;
+  const wSrodku = [...sale, podloga, osprzet], powitanie = $('.powitanie'); let zamkniete = true, wstep = null;
   // Rysuje tylko to, co da się zobaczyć: nic za zamkniętymi drzwiami i nic, co zasłaniają jeszcze ściany
   const widocznosc = () => wSrodku.forEach((o) => (o.visible = !zamkniete && -kamera.position.z > (o.userData.od ?? -99)));
 
@@ -231,8 +232,10 @@ async function start() {
     // Na wąskim ekranie szerszy kadr, żeby obraz zmieścił się w całości
     kamera.fov = w / h > 1.1 ? 44 : Math.min(72, 2 * Math.atan(0.29 / (w / h)) * 180 / Math.PI);
     // Pierwszy kadr to wizytówka: prawa krawędź ekranu zawsze na żółtym pasie, dół na podłodze
-    const wys = Math.max(4.6, 4.9 / kamera.aspect), x = 1.95 - wys * kamera.aspect / 2, tg = Math.tan(kamera.fov * Math.PI / 360);
+    const wys = Math.min(Math.max(4.6, 4.9 / kamera.aspect), 13.5, 15.6 / kamera.aspect), x = 1.95 - wys * kamera.aspect / 2, tg = Math.tan(kamera.fov * Math.PI / 360);
     trasa[0].p.set(x, wys / 2, PRZOD + wys / 2 / tg); trasa[0].c.set(x, wys / 2, -12);
+    // Przycisk wejścia leży na środku zielonych drzwi
+    powitanie.style.setProperty('--dx', `${(0.5 - x / (wys * kamera.aspect)) * 100}%`); powitanie.style.setProperty('--dy', `${(1 - 1.28 / wys) * 100}%`);
     const wasko = kamera.aspect < 1; // na telefonie krok w tył przy naczyniach i krzesło na środku
     trasa.find((t) => t.szkla)?.p.copy(wasko ? V(2.6, OKO, 36.6) : V(0.6, OKO, 35));
     trasa.find((t) => t.krzeslo)?.c.copy(wasko ? V(2.75, 0.85, 35.4) : V(3.2, 0.95, 36.8));
@@ -265,7 +268,7 @@ async function start() {
     kamera.position.y += mm.y * 0.04; kamera.lookAt(c);
     const wejscie = Math.min(1, postep / trasa[1].t), otwarcie = Math.min(1, Math.max(0, (wejscie - 0.12) / 0.8));
     zawias.rotation.y = -1.85 * otwarcie * otwarcie * (3 - 2 * otwarcie) - uchyl;
-    const w = Math.max(0, 1 - wejscie * 2.6); if (w !== wstep) naglowek.style.setProperty('--wstep', wstep = w);
+    const w = Math.max(0, 1 - wejscie * 2.6); if (w !== wstep) powitanie.style.setProperty('--wstep', wstep = w);
     zamkniete = zawias.rotation.y > -1e-4; widocznosc();
     document.body.classList.toggle('wsrodku', wejscie > 0.39);
     kamera.rotateY(-mm.x * 0.035); r.render(scena, kamera);
@@ -277,7 +280,7 @@ async function start() {
   };
   podpis.onclick = () => teraz.b?.click();
 
-  // Przejście po przyciskach: „Otwórz muzeum” prowadzi za drzwi, nazwa sali przenosi na jej początek
+  // Przejście po przyciskach: „Wejdź” prowadzi za drzwi, nazwa sali przenosi na jej początek
   const SALE = ['obrazy', 'kolekcja', 'rzezby', 'obiekty'], sale4 = [...document.querySelectorAll('.sale button')];
   const doY = (t) => sekcja.offsetTop - gora + t * (sekcja.offsetHeight - ekran.offsetHeight);
   let spacer = 0;

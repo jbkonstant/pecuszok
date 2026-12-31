@@ -37,7 +37,7 @@ Strona główna to spacer po galerii w Three.js (`src/scripts/spacer.js`). Sale 
 - trzy pierwsze prace z „Obrazów z kolekcji” wiszą w ciemnej sali,
 - cztery pierwsze rzeźby i sześć pierwszych obiektów stoi na postumentach jako bryły (`model`) albo zdjęcia (bez `model`).
 
-Przycisk „Otwórz muzeum” sam przewija za drzwi, a pasek sal na dole przenosi do wybranej sali. Menu i stopka są w `src/layouts/Baza.astro`. Rzeźby mają drugą, prostszą siatkę (`*-d.glb`) do rysowania z daleka.
+Przycisk „Wejdź” na drzwiach sam przewija za drzwi, a pasek sal na dole przenosi do wybranej sali. Menu i stopka są w `src/layouts/Baza.astro`. Rzeźby mają drugą, prostszą siatkę (`*-d.glb`) do rysowania z daleka.
 
 Wejście to kompozycja z wizytówki (`public/3d/wejscie.webp`), a zielone pole jest drzwiami. Bez WebGL strona pokazuje samą kompozycję z linkiem do obrazów.
 

@@ -26,7 +26,7 @@ const wSztuce = foldery.some((f) => f.slug === slug);
     <a href={strona(jezyk)} data-wejdz={!slug || undefined} aria-current={!slug ? 'page' : undefined}>{T('muzeum')}</a>
     <button class:list={['rozwin', { tu: wSztuce }]} aria-expanded="false" aria-controls="sztuka">{T('sztuka')}</button>
     <div id="sztuka">
-      {foldery.map((f) => <a href={strona(jezyk, f.slug)} aria-label={t(f.tytul, jezyk)} aria-current={f.slug === slug ? 'page' : undefined}><img src={adres('img/' + f.prace[0].plik)} alt="" loading="lazy" /><b>{t(f.tytul, jezyk)}</b><span>{t(f.opis, jezyk)}</span><small>{T('prace')}: {f.prace.length}</small></a>)}
+      {foldery.map((f) => <a href={strona(jezyk, f.slug)} aria-current={f.slug === slug ? 'page' : undefined}><img src={adres('img/' + f.prace[0].plik)} alt="" loading="lazy" /><span>{t(f.tytul, jezyk)}</span></a>)}
     </div>
     <a href={strona(jezyk, 'o-kolekcji')} aria-current={slug === 'o-kolekcji' ? 'page' : undefined}>{T('oKolekcji')}</a>
     <a href={strona(jezyk, 'kontakt')} aria-current={slug === 'kontakt' ? 'page' : undefined}>{T('kontakt')}</a>
@@ -34,15 +34,9 @@ const wSztuce = foldery.some((f) => f.slug === slug);
       {Object.entries(jezyki).map(([j, nazwa]) => <a href={strona(j, slug)} lang={j} hreflang={j} aria-label={nazwa} aria-current={j === jezyk ? 'true' : undefined}>{j === 'uk' ? 'УКР' : j.toUpperCase()}</a>)}
     </div>
   </nav>
-  <a class="cta" href={strona(jezyk)} data-wejdz={!slug || undefined}>{T('wejdzDoMuzeum')}</a>
 </header>
 <main><slot /></main>
-<footer>
-  <div><b class="logo">Tobiasz Kenio</b><p>Paweł Pecuszok</p></div>
-  <div>{foldery.map((f) => <a href={strona(jezyk, f.slug)}>{t(f.tytul, jezyk)}</a>)}</div>
-  <div><a href={strona(jezyk, 'o-kolekcji')}>{T('oKolekcji')}</a><a href={strona(jezyk, 'kontakt')}>{T('kontakt')}</a></div>
-  {saZastepcze && <p>{T('zastepcze')}</p>}
-</footer>
+<footer><span>Paweł Pecuszok, Tobiasz Kenio</span>{saZastepcze && <span>{T('zastepcze')}</span>}</footer>
 <script>
 const cialo = document.body, m = document.querySelector('.m'), r = document.querySelector('.rozwin'), sztuka = document.querySelector('#sztuka');
 const menu = (x) => m.setAttribute('aria-expanded', cialo.classList.toggle('menu', x));
