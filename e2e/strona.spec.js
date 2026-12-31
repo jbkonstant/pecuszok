@@ -19,7 +19,7 @@ const telefon = (info) => info.project.name === 'telefon';
 const slugi = ['', ...foldery.map((f) => f.slug), 'o-kolekcji', 'kontakt'];
 const podpis = (p, j = 'pl') => `${t(p.tytul, j)}${p.autor ? ', ' + p.autor : ''}`;
 const galeria = async (page, adres = '') => { await page.goto(adres); await expect(page.locator('#spacer')).toHaveClass(/gotowe/, { timeout: 60_000 }); };
-const przewinDo = (page, czesc) => page.evaluate((c) => { const s = document.querySelector('#spacer'); scrollTo(0, c * (s.offsetHeight - innerHeight)); }, czesc);
+const przewinDo = (page, czesc) => page.evaluate((c) => { const s = document.querySelector('#spacer'); scrollTo(0, c * (s.offsetHeight - document.querySelector('.scena').offsetHeight)); }, czesc);
 
 test('wszystkie podstrony działają, mają treść i mieszczą się na szerokość', async ({ page }) => {
   for (const j of Object.keys(jezyki)) for (const slug of slugi) {
@@ -29,7 +29,7 @@ test('wszystkie podstrony działają, mają treść i mieszczą się na szeroko�
       await expect(page.locator('html')).toHaveAttribute('lang', j);
       const f = foldery.find((f) => f.slug === slug);
       if (f) {
-        await expect(page.locator('main h2').first()).toHaveText(t(f.tytul, j));
+        await expect(page.locator('main h1')).toHaveText(t(f.tytul, j));
         await expect(page.locator('.strip button')).toHaveCount(f.prace.length);
         await expect.poll(() => page.locator('.strip img').evaluateAll((i) => i.every((x) => x.complete && x.naturalWidth > 0))).toBe(true);
       }
@@ -52,13 +52,14 @@ test('każdy odnośnik na stronie prowadzi do istniejącej podstrony', async ({ 
 test('menu prowadzi do folderów, a zmiana języka zostawia na tej samej podstronie', async ({ page }, info) => {
   await page.goto(sciezka('pl', 'rzezby'));
   const otworz = async () => { if (telefon(info)) await page.locator('.m').tap(); };
-  await otworz();
-  await page.getByRole('link', { name: t(foldery[1].tytul, 'pl'), exact: true }).click();
+  await otworz(); if (!telefon(info)) await page.locator('.rozwin').click();
+  await expect(page.locator('#sztuka a')).toHaveCount(foldery.length);
+  await page.locator('#sztuka a').nth(1).click();
   await expect(page).toHaveURL(new RegExp(`/${foldery[1].slug}/$`));
   for (const j of ['uk', 'en', 'pl']) {
     await otworz();
     await page.locator(`.lang a[lang=${j}]`).click();
-    await expect(page.locator('main h2').first()).toHaveText(t(foldery[1].tytul, j));
+    await expect(page.locator('main h1')).toHaveText(t(foldery[1].tytul, j));
   }
 });
 
@@ -83,13 +84,21 @@ test('karta pracy: otwieranie, przechodzenie, powiększenie i zamykanie', async 
 test('galeria: przewijanie otwiera drzwi, a powrót na górę przywraca wizytówkę', async ({ page }) => {
   await galeria(page);
   await expect(page.locator('h1')).toBeVisible();
-  await expect(page.locator('#podpis')).toHaveText(t(teksty.przewin, 'pl'));
+  await expect(page.locator('.powitanie .przewin')).toHaveText(t(teksty.przewin, 'pl'));
   await page.mouse.move(150, 400);
   for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 200);
   await expect(page.locator('body')).toHaveClass(/wsrodku/, { timeout: 60_000 });
-  await expect(page.locator('.m')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.powitanie')).toBeHidden();
+  await expect(page.locator('header')).toBeInViewport({ ratio: 1 });
   await page.evaluate(() => scrollTo(0, 0));
   await expect(page.locator('body')).not.toHaveClass(/wsrodku/, { timeout: 60_000 });
+});
+
+test('przycisk „Otwórz muzeum” sam wprowadza za drzwi', async ({ page }) => {
+  await galeria(page);
+  await page.locator('.otworz').click();
+  await expect(page.locator('body')).toHaveClass(/wsrodku/, { timeout: 60_000 });
+  await expect(page.locator('#podpis')).toHaveText(t(teksty.zwiedzaj, 'pl'), { timeout: 60_000 });
 });
 
 test('po zatrzymaniu galeria wraca do pełnej ostrości', async ({ page }) => {
@@ -130,15 +139,25 @@ podstawa.describe('spacer bez animacji', () => {
     await expect(page.locator('#dt')).toHaveText(t(praca.tytul, 'pl'));
   });
 
+  test('nazwa sali przenosi na jej początek', async ({ page }) => {
+    await galeria(page);
+    await przewinDo(page, 0.2);
+    for (const i of [2, 1, 3]) {
+      await page.locator('.sale button').nth(i).click();
+      await expect(page.locator('.sale button').nth(i)).toHaveAttribute('aria-current', 'true');
+      if (i < 3) await expect(page.locator('#podpis')).toHaveText(podpis(foldery[i].prace[0]));
+    }
+  });
+
   test('menu w galerii mieści się na ekranie, także na telefonie w poziomie', async ({ page }, info) => {
     if (telefon(info)) await page.setViewportSize({ width: 780, height: 360 });
     await galeria(page);
     await przewinDo(page, 0.3);
     await expect(page.locator('body')).toHaveClass(/wsrodku/);
-    await expect(page.locator('.m')).toBeInViewport({ ratio: 1 });
-    await page.locator('.m').click();
-    for (const a of await page.locator('nav a, .lang a').all()) await expect(a).toBeInViewport({ ratio: 1 });
-    await page.getByRole('link', { name: t(teksty.kontakt, 'pl'), exact: true }).click();
+    if (telefon(info)) await page.locator('.m').click();
+    // Na małym ekranie menu się przewija, więc każda pozycja musi dać się na nim pokazać
+    for (const a of await page.locator('nav>a, .lang a').all()) { await a.scrollIntoViewIfNeeded(); await expect(a).toBeInViewport({ ratio: 0.99 }); }
+    await page.locator('nav').getByRole('link', { name: t(teksty.kontakt, 'pl'), exact: true }).click();
     await expect(page).toHaveURL(/\/kontakt\/$/);
   });
 });
@@ -147,7 +166,7 @@ podstawa('bez obsługi 3D zostaje obraz z odnośnikiem do prac', async ({ page }
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   await page.goto('');
   await expect(page.locator('#podpis')).toBeHidden();
-  await expect(page.locator('#spacer img')).toBeVisible();
-  await page.locator('#spacer a').click({ position: { x: 200, y: 500 } });
+  await expect(page.locator('.okladka img')).toBeVisible();
+  await page.locator('.otworz').click();
   await expect(page).toHaveURL(new RegExp(`/${foldery[0].slug}/$`));
 });

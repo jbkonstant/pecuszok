@@ -31,6 +31,7 @@ export const foldery = [
       { ...gil, plik: 'g3.jpg', tytul: obraz(3), alt: { pl: 'Zamglone domy o zmierzchu', en: 'Misty houses at dusk', uk: 'Будинки в тумані в сутінках' } },
     ] },
   { slug: 'rzezby', tytul: { pl: 'Rzeźby', en: 'Sculptures', uk: 'Скульптури' },
+    opis: { pl: 'Brąz, marmur, drewno i stal.', en: 'Bronze, marble, wood and steel.', uk: 'Бронза, мармур, дерево та сталь.' },
     prace: [
       { ...z, plik: 's1.jpg', model: 's1', tytul: { pl: 'Brąz', en: 'Bronze', uk: 'Бронза' }, technika: { pl: 'brąz', en: 'bronze', uk: 'бронза' }, alt: { pl: 'Owalna rzeźba z brązu z otworem', en: 'Oval bronze sculpture with an opening', uk: 'Овальна бронзова скульптура з отвором' } },
       { ...z, plik: 's2.jpg', model: 's2', tytul: { pl: 'Czarny marmur', en: 'Black marble', uk: 'Чорний мармур' }, technika: { pl: 'marmur', en: 'marble', uk: 'мармур' }, alt: { pl: 'Abstrakcyjna rzeźba z czarnego marmuru', en: 'Abstract black marble sculpture', uk: 'Абстрактна скульптура з чорного мармуру' } },
@@ -38,6 +39,7 @@ export const foldery = [
       { ...z, plik: 's4.jpg', model: 's4', tytul: { pl: 'Stal', en: 'Steel', uk: 'Сталь' }, technika: { pl: 'stal', en: 'steel', uk: 'сталь' }, alt: { pl: 'Splątana wstęga z polerowanej stali', en: 'Looped ribbon of polished steel', uk: 'Сплетена стрічка з полірованої сталі' } },
     ] },
   { slug: 'obiekty', tytul: { pl: 'Obiekty', en: 'Objects', uk: 'Об’єкти' },
+    opis: { pl: 'Ceramika, szkło, maska, krzesło, medal i tkanina.', en: 'Ceramics, glass, a mask, a chair, a medal and a textile.', uk: 'Кераміка, скло, маска, стілець, медаль і тканина.' },
     prace: [
       { ...z, plik: 'o1.jpg', model: 'o1', tytul: { pl: 'Ceramika', en: 'Ceramics', uk: 'Кераміка' }, technika: { pl: 'ceramika szkliwiona', en: 'glazed ceramic', uk: 'глазурована кераміка' }, alt: { pl: 'Turkusowa waza', en: 'Turquoise vase', uk: 'Бірюзова ваза' } },
       { ...z, plik: 'o2.jpg', model: 'o2', tytul: { pl: 'Szkło', en: 'Glass', uk: 'Скло' }, technika: { pl: 'szkło dmuchane', en: 'blown glass', uk: 'видувне скло' }, alt: { pl: 'Pomarańczowy i niebieski wazon', en: 'Orange vase and blue vase', uk: 'Помаранчева та синя вази' } },

@@ -1,6 +1,6 @@
 ---
 import Baza from '../../layouts/Baza.astro';
-import { sciezkiJezykow, teksty, t } from '../../data/jezyki.js';
+import { sciezkiJezykow, teksty, t, adres } from '../../data/jezyki.js';
 export const getStaticPaths = sciezkiJezykow;
 const { jezyk } = Astro.props;
 const tytul = t(teksty.oKolekcji, jezyk);
@@ -21,8 +21,10 @@ const wystawy = [
 ];
 ---
 <Baza jezyk={jezyk} tytul={tytul} slug="o-kolekcji">
-  <section class="fold text"><h2>{tytul}</h2>
+  <section class="fold">
+    <div class="czolo" style={`background-image:url(${adres('tlo/okladka.webp')})`}><div class="tablica"><h1>{tytul}</h1><p>Paweł Pecuszok, Tobiasz Kenio</p></div></div>
+    <div class="text">
     {akapity.map((a) => <p>{a}</p>)}
-    <dl>{wystawy.map(([rok, nazwa, miejsce, rodzaj]) => <><dt>{rok}</dt><dd>{nazwa}<small>{t(miejsce, jezyk)}, {t(rodzaj, jezyk)}</small></dd></>)}</dl>
+    <dl>{wystawy.map(([rok, nazwa, miejsce, rodzaj]) => <><dt>{rok}</dt><dd>{nazwa}<small>{t(miejsce, jezyk)}, {t(rodzaj, jezyk)}</small></dd></>)}</dl></div>
   </section>
 </Baza>

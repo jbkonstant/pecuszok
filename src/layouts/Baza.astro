@@ -6,7 +6,7 @@ import { foldery, saZastepcze } from '../data/prace.js';
 import { jezyki, teksty, t, adres, strona } from '../data/jezyki.js';
 const { jezyk, tytul, opis = t(teksty.opis, jezyk), slug = '' } = Astro.props;
 const T = (k) => t(teksty[k], jezyk);
-const menu = [...foldery.map((f) => [f.slug, t(f.tytul, jezyk)]), ['o-kolekcji', T('oKolekcji')], ['kontakt', T('kontakt')]];
+const wSztuce = foldery.some((f) => f.slug === slug);
 ---
 <!doctype html>
 <html lang={jezyk}>
@@ -19,25 +19,39 @@ const menu = [...foldery.map((f) => [f.slug, t(f.tytul, jezyk)]), ['o-kolekcji',
 {Object.keys(jezyki).map((j) => <link rel="alternate" hreflang={j} href={new URL(strona(j, slug), Astro.site)} />)}
 </head>
 <body class:list={{ home: !slug }}>
-<button class="m" aria-expanded="false">{T('menu')}</button>
-<header style={`background-image:url(${adres('tlo/turkus.webp')});--farba:url(${adres('tlo/turkus.webp')});--kolo:url(${adres('tlo/pomarancz.webp')})`}>
-  <h1><a href={strona(jezyk)}>Tobiasz<br /> Kenio</a></h1>
-  <p class="znak">Paweł<br />Pecuszok</p>
-  <nav aria-label={T('foldery')}>
-    {menu.map(([s, nazwa]) => <a href={strona(jezyk, s)} class:list={{ gap: s === 'o-kolekcji' }} aria-current={s === slug ? 'page' : undefined}>{nazwa}</a>)}
+<header>
+  <a class="logo" href={strona(jezyk)}>Tobiasz Kenio</a>
+  <button class="m" aria-expanded="false" aria-controls="menu">{T('menu')}</button>
+  <nav id="menu" aria-label={T('menu')}>
+    <a href={strona(jezyk)} data-wejdz={!slug || undefined} aria-current={!slug ? 'page' : undefined}>{T('muzeum')}</a>
+    <button class:list={['rozwin', { tu: wSztuce }]} aria-expanded="false" aria-controls="sztuka">{T('sztuka')}</button>
+    <div id="sztuka">
+      {foldery.map((f) => <a href={strona(jezyk, f.slug)} aria-label={t(f.tytul, jezyk)} aria-current={f.slug === slug ? 'page' : undefined}><img src={adres('img/' + f.prace[0].plik)} alt="" loading="lazy" /><b>{t(f.tytul, jezyk)}</b><span>{t(f.opis, jezyk)}</span><small>{T('prace')}: {f.prace.length}</small></a>)}
+    </div>
+    <a href={strona(jezyk, 'o-kolekcji')} aria-current={slug === 'o-kolekcji' ? 'page' : undefined}>{T('oKolekcji')}</a>
+    <a href={strona(jezyk, 'kontakt')} aria-current={slug === 'kontakt' ? 'page' : undefined}>{T('kontakt')}</a>
+    <div class="lang" role="group" aria-label={T('jezyk')}>
+      {Object.entries(jezyki).map(([j, nazwa]) => <a href={strona(j, slug)} lang={j} hreflang={j} aria-label={nazwa} aria-current={j === jezyk ? 'true' : undefined}>{j === 'uk' ? 'УКР' : j.toUpperCase()}</a>)}
+    </div>
   </nav>
-  <div class="lang" role="navigation" aria-label={T('jezyk')}>
-    {Object.entries(jezyki).map(([j, nazwa]) => <a href={strona(j, slug)} lang={j} hreflang={j} aria-label={nazwa} aria-current={j === jezyk ? 'true' : undefined}>{j === 'uk' ? 'УКР' : j.toUpperCase()}</a>)}
-  </div>
-  {saZastepcze && <p class="uwaga">{T('zastepcze')}</p>}
+  <a class="cta" href={strona(jezyk)} data-wejdz={!slug || undefined}>{T('wejdzDoMuzeum')}</a>
 </header>
-<main>
-  <slot />
-  {saZastepcze && <p class="note">{T('zastepcze')}</p>}
-</main>
+<main><slot /></main>
+<footer>
+  <div><b class="logo">Tobiasz Kenio</b><p>Paweł Pecuszok</p></div>
+  <div>{foldery.map((f) => <a href={strona(jezyk, f.slug)}>{t(f.tytul, jezyk)}</a>)}</div>
+  <div><a href={strona(jezyk, 'o-kolekcji')}>{T('oKolekcji')}</a><a href={strona(jezyk, 'kontakt')}>{T('kontakt')}</a></div>
+  {saZastepcze && <p>{T('zastepcze')}</p>}
+</footer>
 <script>
-const m = document.querySelector('.m');
-m.onclick = () => m.setAttribute('aria-expanded', document.body.classList.toggle('menu'));
+const cialo = document.body, m = document.querySelector('.m'), r = document.querySelector('.rozwin'), sztuka = document.querySelector('#sztuka');
+const menu = (x) => m.setAttribute('aria-expanded', cialo.classList.toggle('menu', x));
+const panel = (x) => { r.setAttribute('aria-expanded', x); sztuka.classList.toggle('otwarty', x); };
+m.onclick = () => menu(!cialo.classList.contains('menu'));
+r.onclick = () => panel(!sztuka.classList.contains('otwarty'));
+addEventListener('click', (e) => { if (!e.target.closest('#sztuka,.rozwin')) panel(false); });
+addEventListener('scroll', () => sztuka.classList.contains('otwarty') && panel(false), { passive: true });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { panel(false); menu(false); } });
 </script>
 </body>
 </html>

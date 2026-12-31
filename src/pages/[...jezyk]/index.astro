@@ -5,16 +5,24 @@ import { foldery } from '../../data/prace.js';
 import { sciezkiJezykow, teksty, t, adres, strona, karta } from '../../data/jezyki.js';
 export const getStaticPaths = sciezkiJezykow;
 const { jezyk } = Astro.props;
-const przewin = t(teksty.przewin, jezyk);
+const T = (k) => t(teksty[k], jezyk);
 ---
 <Baza jezyk={jezyk}>
-  <section id="spacer" data-baza={adres()} data-przewin={przewin}>
+  <section id="spacer" data-baza={adres()} data-zwiedzaj={T('zwiedzaj')}>
     <div class="scena">
-      <a href={strona(jezyk, 'obrazy')} aria-label={t(teksty.wejdz, jezyk)}><img src={adres('tlo/okladka.webp')} width="1794" height="965" alt={t(teksty.sala, jezyk)} /></a>
-      <button id="podpis" disabled>{przewin}</button>
+      <a class="okladka" href={strona(jezyk, 'obrazy')} aria-label={T('wejdz')}><img src={adres('tlo/okladka.webp')} width="1794" height="965" alt={T('sala')} /></a>
+      <div class="powitanie">
+        <h1>Tobiasz<br /> Kenio</h1>
+        <p class="kto">Paweł Pecuszok</p>
+        <p>{T('wstep')}</p>
+        <a class="otworz" href={strona(jezyk, 'obrazy')} data-wejdz>{T('otworz')}</a>
+        <p class="przewin">{T('przewin')}</p>
+      </div>
+      <button id="podpis" hidden></button>
+      <div class="sale" role="group" aria-label={T('sale')}>{foldery.map((f) => <button>{t(f.tytul, jezyk)}</button>)}</div>
     </div>
   </section>
-  <section id="spis" aria-label={t(teksty.wszystkie, jezyk)}>
+  <section id="spis" aria-label={T('wszystkie')}>
     {foldery.map((f) => f.prace.map((p) => <button data-praca={karta(p, jezyk)} data-folder={f.slug} data-model={p.model} data-src={adres('img/' + p.plik)} data-alt={t(p.alt, jezyk)} data-podpis={`${t(p.tytul, jezyk)}${p.autor ? ', ' + p.autor : ''}`}>{t(f.tytul, jezyk)}: {t(p.tytul, jezyk)}</button>))}
   </section>
   <Podglad jezyk={jezyk} />
